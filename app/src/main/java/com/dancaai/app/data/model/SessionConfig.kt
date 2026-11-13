@@ -25,7 +25,10 @@ data class SessionConfig(
     companion object {
         const val DEFAULT_DURATION_MIN = 5
 
-        /** Durações oferecidas na tela de Nova sessão, em minutos. */
-        val DURATION_OPTIONS = listOf(3, 5, 10)
+        /**
+         * Durações oferecidas na tela de Nova sessão, em minutos. A de 1 minuto serve às
+         * medições curtas de calibração (ritmo, marcação), feitas pelo próprio praticante.
+         */
+        val DURATION_OPTIONS = listOf(1, 3, 5, 10)
     }
 }

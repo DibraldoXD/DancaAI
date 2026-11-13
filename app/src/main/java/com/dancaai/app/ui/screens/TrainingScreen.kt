@@ -59,6 +59,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import android.widget.Toast
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -347,6 +349,10 @@ fun TrainingScreen(
     val metronome = remember { Metronome() }
     val metronomeBpm = config.bpm
     var metronomePlaying by remember { mutableStateOf(false) }
+    // Contagem antes do metrônomo: quem treina sozinho toca no ▶ e precisa de tempo
+    // para se afastar do celular até o corpo inteiro caber no quadro.
+    var countingDown by remember { mutableStateOf(false) }
+    var countdownLeft by remember { mutableIntStateOf(0) }
     var metronomeBeat by remember { mutableIntStateOf(-1) }
 
     // ── Captura contínua: arma no ciclo atual, captura um snapshot por tempo (1-2-3-Pausa) no ciclo seguinte ──
@@ -400,6 +406,25 @@ fun TrainingScreen(
     LaunchedEffect(config.beatPattern) {
         metronome.pattern = config.beatPattern
         cameraViewRef.value?.clearPauseBeat()
+    }
+    LaunchedEffect(countingDown) {
+        if (!countingDown) return@LaunchedEffect
+        // bipe a cada segundo: de longe o número na tela não é legível
+        val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, COUNTDOWN_TONE_VOLUME) }.getOrNull()
+        try {
+            for (s in COUNTDOWN_SECONDS downTo 1) {
+                countdownLeft = s
+                tone?.startTone(ToneGenerator.TONE_PROP_BEEP, COUNTDOWN_TONE_MS)
+                delay(1000)
+            }
+            metronomePlaying = true
+            // pausada, a sessão liga o metrônomo ao retomar (ver LaunchedEffect(paused))
+            if (!pausedState.value) metronome.start()
+        } finally {
+            tone?.release()
+            countdownLeft = 0
+            countingDown = false
+        }
     }
     // sem metrônomo tocando não há grade; o último veredito deixa de valer
     LaunchedEffect(metronomePlaying) {
@@ -581,8 +606,11 @@ fun TrainingScreen(
                 pattern = config.beatPattern,
                 onBpmChange = { bpm -> onConfigChange { it.copy(bpm = bpm) } },
                 onTogglePlay = {
-                    metronomePlaying = !metronomePlaying
-                    if (metronomePlaying) metronome.start() else metronome.stop()
+                    when {
+                        metronomePlaying -> { metronomePlaying = false; metronome.stop() }
+                        countingDown -> countingDown = false   // toque durante a contagem cancela
+                        else -> countingDown = true
+                    }
                 },
             )
             CaptureLabelPill(label = captureLabel, onClick = { showLabelPicker = true })
@@ -663,6 +691,10 @@ fun TrainingScreen(
                 onParticipantPrevious = viewModel::previousParticipant,
                 onDismiss = { showLabelPicker = false },
             )
+        }
+
+        if (countdownLeft > 0) {
+            CountdownOverlay(countdownLeft, Modifier.align(Alignment.Center))
         }
 
         // resultados de debug (substitui a tela após encerrar)
@@ -752,6 +784,36 @@ private fun PostureBadge(result: PostureResult) {
  * Enquanto nenhuma transferência foi julgada, convida a começar em vez de mostrar
  * um veredito vazio.
  */
+/** Segundos de contagem antes do metrônomo começar. */
+private const val COUNTDOWN_SECONDS = 10
+private const val COUNTDOWN_TONE_VOLUME = 80
+private const val COUNTDOWN_TONE_MS = 150
+
+/** Número grande no centro da câmera, legível a alguns metros. */
+@Composable
+private fun CountdownOverlay(secondsLeft: Int, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .clip(Shapes.lg)
+            .background(Color.Black.copy(alpha = 0.55f))
+            .padding(horizontal = 40.dp, vertical = 20.dp),
+    ) {
+        Text(
+            "$secondsLeft",
+            fontFamily = MonoFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 120.sp,
+            color = Color.White,
+        )
+        Text(
+            "Metrônomo em instantes · toque ▶ para cancelar",
+            fontSize = 13.sp,
+            color = Color.White.copy(alpha = 0.8f),
+        )
+    }
+}
+
 @Composable
 private fun RhythmBadge(judgement: RhythmJudgement?) {
     val (text, tint) = when (judgement?.timing) {
