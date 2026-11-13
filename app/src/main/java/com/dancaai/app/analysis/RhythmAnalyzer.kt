@@ -6,17 +6,21 @@ import com.dancaai.app.data.model.RhythmTiming
 import kotlin.math.abs
 
 /**
- * Compara a transferência de peso do praticante com a grade de batidas do
- * metrônomo.
+ * Compara as pisadas do praticante com a grade de batidas do metrônomo.
  *
- * O julgamento é de fase, não de contagem: cada transferência é medida até o
- * ponto mais próximo da grade, o que torna o módulo indiferente a quantos tempos
- * do compasso não recebem passo — no forró o quarto tempo é a quebra, e comparar
- * intervalos brutos confundiria a pausa com atraso.
+ * O julgamento é de fase, não de contagem: cada pisada é medida até a batida mais
+ * próxima da grade, o que torna o módulo indiferente a quantos tempos do compasso
+ * não recebem passo. A pisada vem do [FootStepTimer] (o pé que se moveu e parou), e
+ * não da troca de peso pela razão do quadril, que na base 1 chegou 150–375 ms atrasada
+ * e perdeu um terço das trocas.
+ *
+ * O tempo de pausa do compasso, quando informado em [onBeat], não serve de referência:
+ * nele não há passo, então uma pisada perto dele é um 3 atrasado ou um 1 adiantado.
+ * Comparada com a pausa, sairia "no tempo" ou com o desvio errado.
  *
  * Todos os instantes estão na base de `SystemClock.uptimeMillis`: a batida chega
- * com o instante audível estimado pelo Metronome, e a transferência com o
- * instante de captura do frame, não o da inferência.
+ * com o instante audível estimado pelo Metronome, e a pisada com o instante de
+ * captura do frame, não o da inferência.
  */
 class RhythmAnalyzer(
     private val toleranceFraction: Float = DEFAULT_TOLERANCE_FRACTION,
@@ -40,6 +44,9 @@ class RhythmAnalyzer(
 
     private var lastBeatUptimeMs: Long? = null
     private var beatIntervalMs: Long? = null
+    private var lastBeatIndex = 0
+    private var beatsPerBar = 0
+    private var pauseBeatIndex: Int? = null
     private var lastTransitionUptimeMs: Long? = null
 
     private var onTime = 0
@@ -49,16 +56,29 @@ class RhythmAnalyzer(
     private var transitionIntervalSumMs = 0L
     private var transitionIntervalCount = 0
 
-    fun onBeat(audibleAtUptimeMs: Long, intervalMs: Long) {
+    /**
+     * Registra uma batida. [beatIndex], [beatsPerBar] e [pauseBeatIndex] são opcionais:
+     * sem eles todas as batidas valem como referência.
+     */
+    fun onBeat(
+        audibleAtUptimeMs: Long,
+        intervalMs: Long,
+        beatIndex: Int = 0,
+        beatsPerBar: Int = 0,
+        pauseBeatIndex: Int? = null,
+    ) {
         lastBeatUptimeMs = audibleAtUptimeMs
         beatIntervalMs = intervalMs.takeIf { it > 0 }
+        lastBeatIndex = beatIndex
+        this.beatsPerBar = beatsPerBar
+        this.pauseBeatIndex = pauseBeatIndex.takeIf { beatsPerBar > 1 }
     }
 
     /**
-     * Julga uma transferência de peso. Devolve nulo quando não há grade de
-     * batidas válida — metrônomo desligado ou parado há tempo demais.
+     * Julga uma pisada. Devolve nulo quando não há grade de batidas válida —
+     * metrônomo desligado ou parado há tempo demais.
      */
-    fun onWeightTransition(atUptimeMs: Long): RhythmJudgement? {
+    fun onStep(atUptimeMs: Long): RhythmJudgement? {
         lastTransitionUptimeMs?.let { previous ->
             val delta = atUptimeMs - previous
             if (delta > 0) {
@@ -72,13 +92,17 @@ class RhythmAnalyzer(
         val interval = beatIntervalMs ?: return null
         if (atUptimeMs - beat > interval * MAX_BEAT_AGE_FACTOR) return null
 
-        // Distância até o ponto mais próximo da grade, que pode ser a batida
-        // seguinte: um passo adiantado acontece antes de ela soar, e aí o desvio
-        // é negativo. O resto duplo mantém o cálculo correto se a transferência
-        // vier de um frame anterior à batida de referência.
+        // Distância até a batida mais próxima da grade, que pode ser a seguinte: um
+        // passo adiantado acontece antes de ela soar, e aí o desvio é negativo. As
+        // candidatas cobrem uma batida para cada lado, para que, descartada a pausa,
+        // ainda haja vizinhas dos dois lados.
         val elapsed = atUptimeMs - beat
-        val positionInBeat = ((elapsed % interval) + interval) % interval
-        val offsetMs = if (positionInBeat > interval / 2) positionInBeat - interval else positionInBeat
+        val base = Math.floorDiv(elapsed, interval)
+        val offsetMs = (base - 1..base + 2)
+            .filter { !isPause(it) }
+            .map { n -> elapsed - n * interval }
+            .minByOrNull { abs(it) }
+            ?: return null
 
         val timing = when {
             abs(offsetMs) <= (interval * toleranceFraction).toLong() -> RhythmTiming.ON_TIME
@@ -96,6 +120,13 @@ class RhythmAnalyzer(
         return RhythmJudgement(timing, offsetMs)
     }
 
+    /** A batida [n] intervalos depois da última ouvida é o tempo de pausa do compasso? */
+    private fun isPause(n: Long): Boolean {
+        val pause = pauseBeatIndex ?: return false
+        val index = Math.floorMod(lastBeatIndex + n, beatsPerBar.toLong()).toInt()
+        return index == pause
+    }
+
     fun snapshot(): RhythmMetrics = RhythmMetrics(
         onTimeTransitions = onTime,
         earlyTransitions = early,
@@ -108,6 +139,9 @@ class RhythmAnalyzer(
     fun reset() {
         lastBeatUptimeMs = null
         beatIntervalMs = null
+        lastBeatIndex = 0
+        beatsPerBar = 0
+        pauseBeatIndex = null
         lastTransitionUptimeMs = null
         onTime = 0
         early = 0

@@ -45,13 +45,19 @@ class SessionAccumulator(
         errorTransitions = info.errorCount
     }
 
-    fun onBeat(audibleAtUptimeMs: Long, intervalMs: Long) {
-        rhythm.onBeat(audibleAtUptimeMs, intervalMs)
+    fun onBeat(
+        audibleAtUptimeMs: Long,
+        intervalMs: Long,
+        beatIndex: Int = 0,
+        beatsPerBar: Int = 0,
+        pauseBeatIndex: Int? = null,
+    ) {
+        rhythm.onBeat(audibleAtUptimeMs, intervalMs, beatIndex, beatsPerBar, pauseBeatIndex)
     }
 
-    /** Julga a transferência contra a grade de batidas; nulo se o metrônomo não está tocando. */
-    fun onWeightTransition(atUptimeMs: Long): RhythmJudgement? =
-        rhythm.onWeightTransition(atUptimeMs)
+    /** Julga a pisada contra a grade de batidas; nulo se o metrônomo não está tocando. */
+    fun onStep(atUptimeMs: Long): RhythmJudgement? =
+        rhythm.onStep(atUptimeMs)
 
     fun snapshot(): SessionMetrics = SessionMetrics(
         poseFrames = poseFrames,
