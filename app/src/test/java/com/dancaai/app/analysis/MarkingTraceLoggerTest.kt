@@ -29,8 +29,22 @@ class MarkingTraceLoggerTest {
 
         val lines = sw.toString().trim().lines()
         assertEquals(MarkingTraceLogger.HEADER, lines[0])
-        assertEquals("F,1000,0.8000,0.7800,0.0500,LEFT,,0,0,", lines[1])
-        assertEquals("B,1040,,,,,,,,3", lines[2])
+        assertEquals("F,1000,0.8000,0.7800,0.0500,LEFT,,0,0,,,,,,,,", lines[1])
+        assertEquals("B,1040,,,,,,,,3,,,,,,,", lines[2])
+    }
+
+    @Test
+    fun tornozelosPernaEPousoSaemNasColunasNovas() {
+        val logger = MarkingTraceLogger(StringWriter())
+        val line = logger.frameLine(
+            trace(900).copy(
+                ankleLeftX = 0.4f, ankleLeftY = 0.9f, ankleRightX = 0.6f, ankleRightY = 0.91f,
+                legLength = 0.4f,
+                landings = listOf(FootStepTimer.Landing(Foot.RIGHT, 870, 2f)),
+            ),
+        )
+        assertEquals("F,900,0.8000,0.7800,0.0500,LEFT,,0,0,,0.4000,0.9000,0.6000,0.9100,0.4000,D,870", line)
+        assertEquals(MarkingTraceLogger.HEADER.split(",").size, line.split(",").size)
     }
 
     @Test
@@ -50,7 +64,7 @@ class MarkingTraceLoggerTest {
         val line = logger.frameLine(
             trace(5, raw = null, smooth = null, state = WeightLeg.LEFT, transition = WeightLeg.LEFT, error = true, pause = true),
         )
-        assertEquals("F,5,,,0.0500,LEFT,LEFT,1,1,", line)
+        assertEquals("F,5,,,0.0500,LEFT,LEFT,1,1,,,,,,,,", line)
     }
 
     @Test

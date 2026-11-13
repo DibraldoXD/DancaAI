@@ -1,6 +1,7 @@
 package com.dancaai.app
 
 import android.os.SystemClock
+import com.dancaai.app.analysis.FootStepTimer
 import com.dancaai.app.analysis.PauseWindow
 import com.dancaai.app.analysis.WeightStateMachine
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
@@ -38,6 +39,15 @@ data class WeightTrace(
     val transition: WeightLeg?,
     val isError: Boolean,
     val inPause: Boolean,
+    /** Tornozelos crus deste frame (coordenadas normalizadas da imagem), para o ritmo pelos pés. */
+    val ankleLeftX: Float? = null,
+    val ankleLeftY: Float? = null,
+    val ankleRightX: Float? = null,
+    val ankleRightY: Float? = null,
+    /** Comprimento da perna usado pelo [FootStepTimer], em unidades normalizadas. */
+    val legLength: Float? = null,
+    /** Pousos detectados neste frame (em geral nenhum); o instante deles é anterior ao frame. */
+    val landings: List<FootStepTimer.Landing> = emptyList(),
 )
 
 /**
@@ -99,11 +109,18 @@ class StepCounter {
      */
     var onWeightTransition: ((leg: WeightLeg, atUptimeMs: Long) -> Unit)? = null
 
+    /**
+     * Pouso de um pé, com o instante estimado do pouso (anterior ao frame que o revelou).
+     * É a referência do módulo de ritmo: ver [FootStepTimer].
+     */
+    var onFootLanding: ((landing: FootStepTimer.Landing) -> Unit)? = null
+
     /** Diagnóstico por frame; `null` (padrão) não custa nada. Ligado só no build debug. */
     var onTrace: ((WeightTrace) -> Unit)? = null
 
     private val machine = WeightStateMachine()
     private val pauseWindow = PauseWindow()
+    private val footTimer = FootStepTimer()
     private var errorShownUntilMs = Long.MIN_VALUE
 
     private var lastFrameMs: Long? = null
@@ -180,6 +197,14 @@ class StepCounter {
 
         val inPause = pauseWindow.contains(atUptimeMs)
         val transition = machine.update(leftRatio, zDiff, atUptimeMs, inPause = inPause)
+        // posições cruas: o FootStepTimer tem a própria suavização, mais curta que a do
+        // peso, para não atrasar o instante do pouso
+        val landings = footTimer.update(
+            atMs = atUptimeMs,
+            hipY = (hipL.y() + hipR.y()) / 2f,
+            leftX = ankleL.x(), leftY = ankleL.y(),
+            rightX = ankleR.x(), rightY = ankleR.y(),
+        )
         onTrace?.let { trace ->
             val rawL = abs((hipL.x() + hipR.x()) / 2f - ankleL.x())
             val rawR = abs((hipL.x() + hipR.x()) / 2f - ankleR.x())
@@ -194,6 +219,10 @@ class StepCounter {
                     transition = transition?.leg,
                     isError = transition?.isError == true,
                     inPause = inPause,
+                    ankleLeftX = ankleL.x(), ankleLeftY = ankleL.y(),
+                    ankleRightX = ankleR.x(), ankleRightY = ankleR.y(),
+                    legLength = footTimer.legLength,
+                    landings = landings,
                 ),
             )
         }
@@ -210,6 +239,7 @@ class StepCounter {
             }
             onWeightTransition?.invoke(transition.leg, transition.startedAtMs)
         }
+        landings.forEach { onFootLanding?.invoke(it) }
 
         emitInfo(direction, atUptimeMs)
     }
@@ -234,6 +264,7 @@ class StepCounter {
         counter = 0; stage = null
         correctCount = 0; errorCount = 0
         machine.reset()
+        footTimer.reset()
         errorShownUntilMs = Long.MIN_VALUE
         lastFrameMs = null
         sHipCX = null; sHipCY = null

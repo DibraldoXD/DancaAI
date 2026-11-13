@@ -362,7 +362,13 @@ fun TrainingScreen(
             // a grade do módulo de ritmo vem do BPM configurado, exato por
             // construção, e não do intervalo entre callbacks, que carrega jitter
             if (!pausedState.value) {
-                accumulator.onBeat(audibleAtUptimeMs, current.beatIntervalMs)
+                // a pausa não serve de referência para o ritmo: ver RhythmAnalyzer
+                accumulator.onBeat(
+                    audibleAtUptimeMs, current.beatIntervalMs,
+                    beatIndex = idx,
+                    beatsPerBar = labels.size,
+                    pauseBeatIndex = current.beatPattern.pauseBeatIndex,
+                )
             }
             cameraViewRef.value?.traceBeat(idx, audibleAtUptimeMs)
             // a pausa do compasso não é avaliada: o módulo de peso adia as trocas dentro dela
@@ -480,10 +486,12 @@ fun TrainingScreen(
                                 recordedSamples = movementRecorder.sampleCount
                             }
                         }
-                        it.onWeightTransition = { _, atUptimeMs ->
+                        // O ritmo é julgado pela pisada (o pé que se moveu e parou), não pela
+                        // troca de peso: na base 1 a razão do quadril chega 150–375 ms atrasada.
+                        it.onFootLanding = { landing ->
                             if (!pausedState.value) {
                                 // nulo quando o metrônomo está desligado: sem grade, sem veredito
-                                accumulator.onWeightTransition(atUptimeMs)?.let { judgement ->
+                                accumulator.onStep(landing.atMs)?.let { judgement ->
                                     lastJudgement = judgement
                                 }
                             }

@@ -20,6 +20,7 @@ import com.dancaai.app.PostureValidator
 import com.dancaai.app.StepCounter
 import com.dancaai.app.WeightInfo
 import com.dancaai.app.WeightLeg
+import com.dancaai.app.analysis.FootStepTimer
 import com.dancaai.app.analysis.MarkingTraceLogger
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import java.io.File
@@ -74,6 +75,9 @@ class PoseCameraView @JvmOverloads constructor(
      */
     var onWeightTransition: ((leg: WeightLeg, atUptimeMs: Long) -> Unit)? = null
 
+    /** Pouso de um pé, com o instante estimado do pouso: a referência do módulo de ritmo. */
+    var onFootLanding: ((landing: FootStepTimer.Landing) -> Unit)? = null
+
     /** Estado corrente do módulo de transferência de peso (contadores acumulados). */
     var onWeightInfo: ((WeightInfo) -> Unit)? = null
 
@@ -110,6 +114,7 @@ class PoseCameraView @JvmOverloads constructor(
         // cuida apenas do que precisa estar ancorado no corpo.
         stepCounter.onWeightInfoChanged = { info -> onWeightInfo?.invoke(info) }
         stepCounter.onWeightTransition = { leg, at -> onWeightTransition?.invoke(leg, at) }
+        stepCounter.onFootLanding = { landing -> onFootLanding?.invoke(landing) }
         if (BuildConfig.DEBUG) startMarkingTrace()
     }
 
