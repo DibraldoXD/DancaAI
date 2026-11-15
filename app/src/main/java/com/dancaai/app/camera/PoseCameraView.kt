@@ -115,17 +115,23 @@ class PoseCameraView @JvmOverloads constructor(
         stepCounter.onWeightInfoChanged = { info -> onWeightInfo?.invoke(info) }
         stepCounter.onWeightTransition = { leg, at -> onWeightTransition?.invoke(leg, at) }
         stepCounter.onFootLanding = { landing -> onFootLanding?.invoke(landing) }
-        if (BuildConfig.DEBUG) startMarkingTrace()
     }
 
     private var traceLogger: MarkingTraceLogger? = null
 
     /**
-     * Só no build debug: um CSV por sessão com o que o módulo de peso viu e decidiu em cada
-     * frame (ver [MarkingTraceLogger]). Fica em `Android/data/<pacote>/files/marcacao/` e sai
-     * do aparelho com `adb pull`. Falha aqui nunca derruba a câmera.
+     * Liga o rastro de marcação: um CSV por sessão com o que o módulo de peso viu e decidiu
+     * em cada frame (ver [MarkingTraceLogger]). Fica em `Android/data/<pacote>/files/marcacao/`
+     * e sai do aparelho com `adb pull`. Falha aqui nunca derruba a câmera.
+     *
+     * Não liga sozinho: quem chama é a tela de Treino, e só com o modo coleta ligado. O CSV
+     * guarda coordenadas de tornozelo por frame, dado derivado do corpo de quem está na
+     * frente da câmera — ligar isso em todo build debug gravava gente que nunca consentiu
+     * com coleta. Segue valendo apenas no debug, como antes.
      */
-    private fun startMarkingTrace() {
+    fun startMarkingTrace() {
+        if (traceLogger != null) return
+        if (!BuildConfig.DEBUG) return
         runCatching {
             val dir = File(context.getExternalFilesDir(null), "marcacao").apply { mkdirs() }
             val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())

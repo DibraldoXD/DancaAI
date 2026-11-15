@@ -62,30 +62,7 @@ class SessionRepository(context: Context) {
         startedAtEpochMs: Long,
         actualDurationSec: Int,
         metrics: SessionMetrics = SessionMetrics(),
-    ): Long = dao.insert(
-        SessionEntity(
-            styleId = config.styleId,
-            startedAtEpochMs = startedAtEpochMs,
-            plannedDurationSec = config.durationSec,
-            actualDurationSec = actualDurationSec,
-            bpm = config.bpm,
-            beatPattern = config.beatPattern.name,
-            poseFrames = metrics.poseFrames,
-            goodPostureFrames = metrics.goodPostureFrames,
-            postureIssuesCsv = encodeIssueCounts(metrics.postureIssueCounts),
-            correctTransitions = metrics.correctTransitions,
-            errorTransitions = metrics.errorTransitions,
-            rhythmOnTime = metrics.rhythm.onTimeTransitions,
-            rhythmEarly = metrics.rhythm.earlyTransitions,
-            rhythmLate = metrics.rhythm.lateTransitions,
-            rhythmAbsOffsetSumMs = metrics.rhythm.absOffsetSumMs,
-            rhythmIntervalSumMs = metrics.rhythm.transitionIntervalSumMs,
-            rhythmIntervalCount = metrics.rhythm.transitionIntervalCount,
-            movementMode = metrics.movementMode?.name.orEmpty(),
-            movementHits = metrics.movementHits,
-            movementMisses = metrics.movementMisses,
-        ),
-    )
+    ): Long = dao.insert(sessionEntityOf(config, startedAtEpochMs, actualDurationSec, metrics))
 
     suspend fun findSession(id: Long): Session? = dao.findById(id)?.toSession()
 
@@ -184,6 +161,44 @@ private fun SessionEntity.toSession(): Session {
         metrics = sessionMetrics(),
     )
 }
+
+/**
+ * Monta a linha do banco a partir da configuração e das medições da sessão.
+ *
+ * Fora da classe e longe do Room de propósito: é a única parte da gravação que dá
+ * para testar sem aparelho.
+ */
+internal fun sessionEntityOf(
+    config: SessionConfig,
+    startedAtEpochMs: Long,
+    actualDurationSec: Int,
+    metrics: SessionMetrics,
+): SessionEntity = SessionEntity(
+    styleId = config.styleId,
+    startedAtEpochMs = startedAtEpochMs,
+    plannedDurationSec = config.durationSec,
+    actualDurationSec = actualDurationSec,
+    bpm = config.bpm,
+    beatPattern = config.beatPattern.name,
+    poseFrames = metrics.poseFrames,
+    goodPostureFrames = metrics.goodPostureFrames,
+    postureIssuesCsv = encodeIssueCounts(metrics.postureIssueCounts),
+    correctTransitions = metrics.correctTransitions,
+    errorTransitions = metrics.errorTransitions,
+    rhythmOnTime = metrics.rhythm.onTimeTransitions,
+    rhythmEarly = metrics.rhythm.earlyTransitions,
+    rhythmLate = metrics.rhythm.lateTransitions,
+    rhythmAbsOffsetSumMs = metrics.rhythm.absOffsetSumMs,
+    rhythmIntervalSumMs = metrics.rhythm.transitionIntervalSumMs,
+    rhythmIntervalCount = metrics.rhythm.transitionIntervalCount,
+    // Da configuracao, nao das medicoes: `onMovement` so e chamado com pessoa
+    // detectada, entao numa sessao em que o MediaPipe nunca viu ninguem o modo
+    // chegaria vazio aqui e o cartao chamaria uma sessao de agora de "sessao
+    // anterior ao modulo". A configuracao sabe o modo em que a sessao rodou.
+    movementMode = config.movementMode.name,
+    movementHits = metrics.movementHits,
+    movementMisses = metrics.movementMisses,
+)
 
 /**
  * Serializa as contagens de desvio como `NOME:n;NOME:n`, usando o nome da

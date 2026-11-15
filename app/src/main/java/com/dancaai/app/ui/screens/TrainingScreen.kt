@@ -491,8 +491,19 @@ fun TrainingScreen(
     // isto a primeira janela fecha 4,5 s depois de a tela abrir, descrevendo
     // alguem tocando no play e andando de costas para caber no quadro, e o que
     // ela decidisse entraria no placar antes de a sessao comecar.
-    LaunchedEffect(metronomePlaying) {
-        movementViewModel.setJudging(metronomePlaying)
+    // Tambem keyado em `paused`: parar a sessao nao derruba `metronomePlaying`, e
+    // sem isto uma janela de 4,5 s sobrevive a uma pausa curta e emenda amostras de
+    // antes com as de depois. A decisao sai de features que descrevem um movimento
+    // que nunca aconteceu, e entra no placar como acerto ou erro.
+    LaunchedEffect(metronomePlaying, paused) {
+        movementViewModel.setJudging(metronomePlaying && !paused)
+    }
+    // O rastro de marcacao grava um CSV com coordenadas de tornozelo por frame no
+    // armazenamento do aparelho. Nada sai dali, mas e dado derivado do corpo de quem
+    // nao consentiu com coleta, e ate aqui era ligado em todo build debug. Passa a
+    // depender do mesmo interrruptor que o resto do aparato.
+    LaunchedEffect(collectMode, cameraViewRef.value) {
+        if (collectMode) cameraViewRef.value?.startMarkingTrace()
     }
 
     Box(modifier = modifier.fillMaxSize().background(Color(0xFF0A0A0C))) {

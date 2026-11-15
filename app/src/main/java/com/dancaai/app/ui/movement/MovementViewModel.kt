@@ -141,7 +141,12 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Recebe um quadro de pose. Chamado na thread de análise da câmera.
+     * Recebe um quadro de pose.
+     *
+     * Chamado na **thread principal**: a `PoseCameraView` entrega os resultados
+     * dentro de um `post { }`, então janela, voto e director são todos tocados por
+     * uma thread só, junto de [setMode] e [setJudging]. Não há corrida a proteger
+     * aqui — e mover esta chamada para o executor da câmera criaria uma.
      *
      * Quadros sem pose no enquadramento não devem chegar aqui: quem observa a
      * câmera só passa adiante o que o MediaPipe resolveu. O buraco aparece como
