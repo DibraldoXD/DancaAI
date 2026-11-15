@@ -33,11 +33,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dancaai.app.analysis.movement.MovementMode
 import com.dancaai.app.audio.BeatPattern
 import com.dancaai.app.audio.Metronome
 import com.dancaai.app.data.DanceCatalog
 import com.dancaai.app.data.model.SessionConfig
 import com.dancaai.app.ui.components.DcaCard
+import com.dancaai.app.ui.components.DcaChip
 import com.dancaai.app.ui.components.DcaFilledButton
 import com.dancaai.app.ui.components.DcaTopBar
 import com.dancaai.app.ui.components.EmojiTile
@@ -125,6 +127,32 @@ fun SessionScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            SectionLabel("Modo")
+            Spacer(Modifier.height(10.dp))
+            DcaCard(padding = 16) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MovementMode.entries.forEach { mode ->
+                        DcaChip(
+                            label = mode.display,
+                            active = config.movementMode == mode,
+                            onClick = { onConfigChange { it.copy(movementMode = mode) } },
+                        )
+                    }
+                }
+                Text(
+                    when (config.movementMode) {
+                        MovementMode.LIVRE ->
+                            "O app nomeia o passo que você está fazendo, sem cobrar nada."
+                        MovementMode.DESAFIO ->
+                            "O app pede um passo por vez e diz se você acertou."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVar,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
             }
 
             Spacer(Modifier.height(24.dp))

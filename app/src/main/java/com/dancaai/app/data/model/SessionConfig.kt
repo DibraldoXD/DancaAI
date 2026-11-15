@@ -1,5 +1,6 @@
 package com.dancaai.app.data.model
 
+import com.dancaai.app.analysis.movement.MovementMode
 import com.dancaai.app.audio.BeatPattern
 import com.dancaai.app.audio.Metronome
 import com.dancaai.app.data.DanceCatalog
@@ -16,6 +17,11 @@ data class SessionConfig(
     val durationMin: Int = DEFAULT_DURATION_MIN,
     val bpm: Int = Metronome.DEFAULT_BPM,
     val beatPattern: BeatPattern = BeatPattern.THREE_AND_PAUSE,
+    /**
+     * Livre ou Desafio, escolhido antes de comecar. Padrao Livre: pontuar quem
+     * so queria experimentar e pior que um toque a mais na Nova sessao.
+     */
+    val movementMode: MovementMode = MovementMode.LIVRE,
 ) {
     val durationSec: Int get() = durationMin * 60
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dancaai.app.analysis.movement.DanceStep
+import com.dancaai.app.analysis.movement.MovementMode
 import com.dancaai.app.ui.components.DcaChip
 import com.dancaai.app.ui.theme.DcaTheme
 

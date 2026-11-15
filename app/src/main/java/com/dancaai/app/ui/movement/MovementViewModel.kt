@@ -6,6 +6,7 @@ import com.dancaai.app.analysis.movement.ChallengeSequence
 import com.dancaai.app.analysis.movement.DanceStep
 import com.dancaai.app.analysis.movement.FrameSignals
 import com.dancaai.app.analysis.movement.MovementClassifier
+import com.dancaai.app.analysis.movement.MovementMode
 import com.dancaai.app.analysis.movement.MovementVote
 import com.dancaai.app.analysis.movement.MovementWindow
 import com.dancaai.app.analysis.movement.PoseSample
@@ -15,9 +16,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-
-/** Os dois modos previstos no plano de trabalho para execução de movimentos. */
-enum class MovementMode { LIVRE, DESAFIO }
 
 /**
  * O que a tela mostra. Imutável e completo: a UI só lê, nunca calcula.
