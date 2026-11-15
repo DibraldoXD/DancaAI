@@ -100,10 +100,22 @@ fun ProfileScreen(
                 )
             }
 
+            Group("Coleta de dados") {
+                RowToggle(
+                    icon = Icons.Rounded.CloudUpload,
+                    label = "Modo coleta",
+                    sub = "Mostra o aparato de captura na tela de Treino",
+                    checked = current.collectModeEnabled,
+                    onChange = viewModel::setCollectModeEnabled,
+                )
+            }
+
             Group("Privacidade") {
-                // O selo acompanha a configuração real do envio: com a URL de coleta
-                // definida em local.properties, dizer "nada sai do aparelho" seria falso.
-                if (SheetsUploader.enabled) {
+                // O selo acompanha o que de fato sai do aparelho: ter a URL de coleta
+                // compilada não basta, o modo coleta precisa estar ligado. Antes disto
+                // a build de apresentação diria "coleta ativa" sem enviar nada — e
+                // diria isso justamente na tela onde o interruptor fica.
+                if (collectSealActive(SheetsUploader.enabled, current.collectModeEnabled)) {
                     RowInfo(
                         icon = Icons.Rounded.CloudUpload,
                         label = "Coleta de dados ativa",
@@ -140,7 +152,11 @@ fun ProfileScreen(
 
             Text(
                 "Dança AI v${BuildConfig.VERSION_NAME} · " +
-                    if (SheetsUploader.enabled) "coleta ativa" else "100% offline",
+                    if (collectSealActive(SheetsUploader.enabled, current.collectModeEnabled)) {
+                        "coleta ativa"
+                    } else {
+                        "100% offline"
+                    },
                 fontFamily = MonoFontFamily,
                 fontSize = 11.sp,
                 color = colors.onSurfaceDim,
@@ -372,6 +388,17 @@ private fun RowInfo(icon: ImageVector, label: String, sub: String, tint: Color) 
         }
     }
 }
+
+/**
+ * Se o selo de coleta deve acender.
+ *
+ * Duas condições, e as duas são necessárias: a URL da planilha compilada
+ * ([SheetsUploader.enabled]) e o modo coleta ligado. Com o modo desligado nenhuma
+ * captura acontece e nem o resumo de desempenho é enviado, então "nada sai do
+ * aparelho" é verdade — e dizer o contrário assustaria quem está só dançando.
+ */
+internal fun collectSealActive(uploaderEnabled: Boolean, collectMode: Boolean): Boolean =
+    uploaderEnabled && collectMode
 
 internal fun sessionWord(count: Int): String = if (count == 1) "sessão" else "sessões"
 

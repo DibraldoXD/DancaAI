@@ -26,6 +26,10 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repository.setVoiceFeedbackEnabled(enabled) }
     }
 
+    fun setCollectModeEnabled(enabled: Boolean) {
+        viewModelScope.launch { repository.setCollectModeEnabled(enabled) }
+    }
+
     /**
      * Apaga todas as sessões gravadas. A tela confirma antes de chamar: é a única
      * ação destrutiva e irreversível do app.

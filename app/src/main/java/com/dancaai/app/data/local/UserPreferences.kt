@@ -21,6 +21,14 @@ data class UserSettings(
     val vibrationEnabled: Boolean = true,
     val voiceFeedbackEnabled: Boolean = false,
     /**
+     * Se o aparato de coleta de dataset aparece na tela de Treino.
+     *
+     * Padrão desligado, e o padrão importa: enquanto a primeira emissão do
+     * DataStore não chega, é este valor que vale. Ligado, piscaria código de
+     * participante na tela de quem nunca consentiu com coleta.
+     */
+    val collectModeEnabled: Boolean = false,
+    /**
      * Participante corrente da coleta de dataset, como número (0 = nenhum
      * armado). Vive aqui, e não no estado da tela de Treino, para que reabrir a
      * tela no meio de uma coleta não zere a contagem — ver `ParticipantId`.
@@ -47,6 +55,7 @@ class UserPreferences(context: Context) {
             onboardingDone = prefs[KEY_ONBOARDING_DONE] ?: false,
             vibrationEnabled = prefs[KEY_VIBRATION] ?: true,
             voiceFeedbackEnabled = prefs[KEY_VOICE] ?: false,
+            collectModeEnabled = prefs[KEY_COLLECT_MODE] ?: false,
             collectParticipant = prefs[KEY_COLLECT_PARTICIPANT] ?: 0,
         )
     }
@@ -67,6 +76,11 @@ class UserPreferences(context: Context) {
         store.edit { it[KEY_VOICE] = enabled }
     }
 
+    /** Liga ou desliga o aparato de coleta na tela de Treino. */
+    suspend fun setCollectModeEnabled(enabled: Boolean) {
+        store.edit { it[KEY_COLLECT_MODE] = enabled }
+    }
+
     /** Troca o participante da coleta; 0 limpa o campo. */
     suspend fun setCollectParticipant(number: Int) {
         store.edit { it[KEY_COLLECT_PARTICIPANT] = number.coerceAtLeast(0) }
@@ -78,6 +92,7 @@ class UserPreferences(context: Context) {
         val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val KEY_VIBRATION = booleanPreferencesKey("vibration")
         val KEY_VOICE = booleanPreferencesKey("voice_feedback")
+        val KEY_COLLECT_MODE = booleanPreferencesKey("collect_mode")
         val KEY_COLLECT_PARTICIPANT = intPreferencesKey("collect_participant")
     }
 }

@@ -1,6 +1,9 @@
 package com.dancaai.app.ui.screens
 
+import com.dancaai.app.data.local.UserSettings
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -40,5 +43,23 @@ class ProfileFormattingTest {
         assertEquals("sessões", sessionWord(0))
         assertEquals("sessão", sessionWord(1))
         assertEquals("sessões", sessionWord(2))
+    }
+
+    @Test
+    fun `preferencia ausente vale modo coleta desligado`() {
+        // Enquanto a primeira emissão do DataStore não chega, o padrão tem de ser
+        // desligado: ligado piscaria código de participante na tela de Treino.
+        assertFalse(UserSettings().collectModeEnabled)
+    }
+
+    @Test
+    fun `selo de coleta so acende com planilha configurada e modo ligado`() {
+        // O selo dizia "coleta ativa" só por existir URL compilada. Na build da
+        // apresentação isso seria falso — e escrito justamente na tela onde se
+        // liga e desliga o modo coleta.
+        assertTrue(collectSealActive(uploaderEnabled = true, collectMode = true))
+        assertFalse(collectSealActive(uploaderEnabled = true, collectMode = false))
+        assertFalse(collectSealActive(uploaderEnabled = false, collectMode = true))
+        assertFalse(collectSealActive(uploaderEnabled = false, collectMode = false))
     }
 }
