@@ -476,6 +476,19 @@ fun TrainingScreen(
         }
     }
 
+    // O modo vem da tela de Nova sessao, nao de chips sobre a camera: trocar de
+    // modo no meio da danca zeraria o placar da sessao em andamento.
+    LaunchedEffect(config.movementMode) {
+        movementViewModel.setMode(config.movementMode)
+    }
+    // Portao do Desafio: so pede e so julga depois que o metronomo comeca. Sem
+    // isto a primeira janela fecha 4,5 s depois de a tela abrir, descrevendo
+    // alguem tocando no play e andando de costas para caber no quadro, e o que
+    // ela decidisse entraria no placar antes de a sessao comecar.
+    LaunchedEffect(metronomePlaying) {
+        movementViewModel.setJudging(metronomePlaying)
+    }
+
     Box(modifier = modifier.fillMaxSize().background(Color(0xFF0A0A0C))) {
         if (hasPermission) {
             AndroidView(
@@ -593,11 +606,7 @@ fun TrainingScreen(
             if (metronomePlaying) RhythmBadge(lastJudgement)
             if (hasPermission) PostureBadge(postureResult)
             if (hasPermission) {
-                MovementHud(
-                    state = movementState,
-                    onModeChange = movementViewModel::setMode,
-                    onRestart = movementViewModel::restartChallenge,
-                )
+                MovementHud(state = movementState)
             }
             MetronomeControl(
                 bpm = metronomeBpm,

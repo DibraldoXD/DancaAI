@@ -2,7 +2,7 @@ package com.dancaai.app.ui.movement
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import com.dancaai.app.analysis.movement.ChallengeSequence
+import com.dancaai.app.analysis.movement.ChallengeDirector
 import com.dancaai.app.analysis.movement.DanceStep
 import com.dancaai.app.analysis.movement.FrameSignals
 import com.dancaai.app.analysis.movement.MovementClassifier
@@ -27,23 +27,35 @@ data class MovementUiState(
      * explicar a ausência em vez de ficar eternamente "aguardando".
      */
     val modelAvailable: Boolean = false,
-    /** Passo decidido pelo voto majoritário, ou `null` enquanto não há acordo. */
+    /**
+     * `false` até o metrônomo começar. Sem ele não há grade de tempo, e as
+     * primeiras janelas de 4,5 s descrevem a pessoa se posicionando — ver
+     * [MovementViewModel.setJudging].
+     */
+    val judging: Boolean = false,
+    /** Passo que o voto majoritário está lendo agora, ou `null` sem acordo. */
     val detectedStep: DanceStep? = null,
     val confidence: Float = 0f,
     val agreement: Float = 0f,
     /** Janelas já acumuladas, para a tela mostrar o aquecimento do buffer. */
     val windowsSeen: Int = 0,
     // ── modo Desafio ──
-    val expectedStep: DanceStep? = null,
-    val sequence: List<DanceStep> = emptyList(),
-    val sequencePosition: Int = 0,
+    /** Passo que está sendo cobrado agora. */
+    val prompt: DanceStep? = null,
     val hits: Int = 0,
     val misses: Int = 0,
-    val challengeComplete: Boolean = false,
-    /** Último veredito, para a tela piscar acerto ou erro. Consumido por [consumeFeedback]. */
+    /** Último veredito, para a tela piscar acerto ou erro. */
     val lastOutcome: Outcome? = null,
 ) {
     enum class Outcome { HIT, MISS }
+
+    /**
+     * Se o bloco cobra um passo agora. Exige as três condições: modo Desafio,
+     * modelo instalado e metrônomo tocando. Sem modelo nenhuma decisão chega
+     * nunca, e um pedido eterno seria pior que dizer que falta o arquivo.
+     */
+    val showsPrompt: Boolean
+        get() = mode == MovementMode.DESAFIO && modelAvailable && judging && prompt != null
 }
 
 /**
@@ -51,7 +63,7 @@ data class MovementUiState(
  *
  * O ViewModel não conhece Compose nem MediaPipe: recebe [PoseSample] de quem
  * observa a câmera e devolve estado. A lógica de verdade mora nas classes puras
- * (`MovementWindow`, `MovementVote`, `ChallengeSequence`), que têm teste
+ * (`MovementWindow`, `MovementVote`, `ChallengeDirector`), que têm teste
  * unitário; aqui só se faz a costura.
  *
  * Por que o classificador pode não existir
@@ -67,41 +79,63 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
     private val classifier: MovementClassifier? = MovementClassifier.load(application)
     private val window = MovementWindow()
     private val vote = MovementVote()
-    private var challenge = ChallengeSequence(ChallengeSequence.DEFAULT)
+    private val director = ChallengeDirector()
 
     private val _state = MutableStateFlow(
         MovementUiState(
             modelAvailable = classifier != null,
-            sequence = ChallengeSequence.DEFAULT,
-            expectedStep = ChallengeSequence.DEFAULT.first(),
+            prompt = director.prompt,
         )
     )
     val state: StateFlow<MovementUiState> = _state.asStateFlow()
 
+    /**
+     * Troca o modo. Zera a análise e o placar: o histórico de janelas foi
+     * acumulado sob outra pergunta, e aproveitá-lo faria o Desafio começar
+     * julgando um passo executado antes de entrar nele.
+     */
     fun setMode(mode: MovementMode) {
         if (_state.value.mode == mode) return
-        // Trocar de modo zera a decisão: o histórico de janelas foi acumulado
-        // sob outra pergunta, e aproveitá-lo faria o Desafio começar julgando um
-        // passo que o usuário executou antes de entrar nele.
-        vote.reset()
         window.reset()
-        challenge.reset()
-        _state.value = MovementUiState(
-            mode = mode,
-            modelAvailable = classifier != null,
-            sequence = challenge.steps,
-            expectedStep = challenge.expected,
-        )
+        vote.reset()
+        director.reset()
+        _state.update {
+            MovementUiState(
+                mode = mode,
+                modelAvailable = classifier != null,
+                judging = it.judging,
+                prompt = director.prompt,
+            )
+        }
     }
 
-    fun restartChallenge() {
-        challenge.reset()
-        vote.reset()
+    /**
+     * Liga o julgamento quando o metrônomo começa.
+     *
+     * Sem este portão, a primeira janela fecha 4,5 s depois de a tela abrir,
+     * descrevendo alguém tocando no ▶ e andando de costas para caber no quadro —
+     * e o que ela decidisse entraria no placar antes de a sessão começar. Cada
+     * participante abriria a sessão com um ou dois erros fantasma.
+     *
+     * Desligar descarta janelas e voto, que ficaram sem grade, e solta a trava do
+     * director (uma decisão nula) para que a próxima execução conte como
+     * tentativa nova. O placar **não** é zerado: ele é o que a sessão grava, e
+     * quem desliga o metrônomo no meio não perdeu o que já fez.
+     */
+    fun setJudging(enabled: Boolean) {
+        if (_state.value.judging == enabled) return
+        if (!enabled) {
+            window.reset()
+            vote.reset()
+            director.onDecision(null)
+        }
         _state.update {
             it.copy(
-                hits = 0, misses = 0, sequencePosition = 0,
-                challengeComplete = false, expectedStep = challenge.expected,
-                lastOutcome = null,
+                judging = enabled,
+                detectedStep = if (enabled) it.detectedStep else null,
+                windowsSeen = if (enabled) it.windowsSeen else 0,
+                prompt = director.prompt,
+                lastOutcome = if (enabled) it.lastOutcome else null,
             )
         }
     }
@@ -115,6 +149,9 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
      */
     fun onPose(sample: PoseSample) {
         val classifier = classifier ?: return
+        // O modo Livre não precisa de portão: ele reconhece sem pontuar.
+        if (_state.value.mode == MovementMode.DESAFIO && !_state.value.judging) return
+
         val signals = signalsOf(sample) ?: return
         val completed: List<FrameSignals> = window.offer(signals) ?: return
         val prediction = classifier.classify(completed) ?: return
@@ -131,9 +168,9 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
 
     private fun publish(decided: DanceStep?, confidence: Float = 0f, agreement: Float = 0f) {
         val outcome = if (_state.value.mode == MovementMode.DESAFIO) {
-            challenge.onDecision(decided)
+            director.onDecision(decided)
         } else {
-            ChallengeSequence.Outcome.Waiting
+            ChallengeDirector.Outcome.Waiting
         }
 
         _state.update { current ->
@@ -142,23 +179,17 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
                 confidence = confidence,
                 agreement = agreement,
                 windowsSeen = vote.size,
-                expectedStep = challenge.expected,
-                sequencePosition = challenge.position,
-                hits = challenge.hits,
-                misses = challenge.misses,
-                challengeComplete = challenge.isComplete,
+                prompt = director.prompt,
+                hits = director.hits,
+                misses = director.misses,
                 lastOutcome = when (outcome) {
-                    is ChallengeSequence.Outcome.Hit -> MovementUiState.Outcome.HIT
-                    is ChallengeSequence.Outcome.Finished -> MovementUiState.Outcome.HIT
-                    is ChallengeSequence.Outcome.Miss -> MovementUiState.Outcome.MISS
-                    ChallengeSequence.Outcome.Waiting -> current.lastOutcome
+                    is ChallengeDirector.Outcome.Hit -> MovementUiState.Outcome.HIT
+                    is ChallengeDirector.Outcome.Miss -> MovementUiState.Outcome.MISS
+                    ChallengeDirector.Outcome.Waiting -> current.lastOutcome
                 },
             )
         }
     }
-
-    /** A tela avisa que já mostrou o veredito, para não repetir a animação. */
-    fun consumeFeedback() = _state.update { it.copy(lastOutcome = null) }
 
     override fun onCleared() {
         classifier?.close()
