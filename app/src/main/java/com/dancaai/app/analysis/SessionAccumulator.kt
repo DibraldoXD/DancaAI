@@ -3,6 +3,7 @@ package com.dancaai.app.analysis
 import com.dancaai.app.PostureIssue
 import com.dancaai.app.PostureResult
 import com.dancaai.app.WeightInfo
+import com.dancaai.app.analysis.movement.MovementMode
 import com.dancaai.app.data.model.RhythmJudgement
 import com.dancaai.app.data.model.SessionMetrics
 
@@ -27,6 +28,13 @@ class SessionAccumulator(
     private var correctTransitions = 0
     private var errorTransitions = 0
 
+    // Mesmo contrato do peso: o ChallengeDirector mantém o placar acumulado da
+    // sessão e o reemite a cada decisão, então aqui o valor é substituído, nunca
+    // somado — somar contaria a mesma sequência uma vez por decisão.
+    private var movementMode: MovementMode? = null
+    private var movementHits = 0
+    private var movementMisses = 0
+
     fun onPosture(result: PostureResult) {
         when (result) {
             // Sem pose válida não há o que avaliar; o frame fica fora do denominador
@@ -43,6 +51,13 @@ class SessionAccumulator(
     fun onWeight(info: WeightInfo) {
         correctTransitions = info.correctCount
         errorTransitions = info.errorCount
+    }
+
+    /** Placar corrente do modo Desafio. Substitui, não soma. */
+    fun onMovement(mode: MovementMode, hits: Int, misses: Int) {
+        movementMode = mode
+        movementHits = hits
+        movementMisses = misses
     }
 
     fun onBeat(
@@ -66,6 +81,9 @@ class SessionAccumulator(
         correctTransitions = correctTransitions,
         errorTransitions = errorTransitions,
         rhythm = rhythm.snapshot(),
+        movementMode = movementMode,
+        movementHits = movementHits,
+        movementMisses = movementMisses,
     )
 
     fun reset() {
@@ -74,6 +92,9 @@ class SessionAccumulator(
         postureIssueCounts.clear()
         correctTransitions = 0
         errorTransitions = 0
+        movementMode = null
+        movementHits = 0
+        movementMisses = 0
         rhythm.reset()
     }
 }

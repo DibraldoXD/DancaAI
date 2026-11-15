@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dancaai.app.analysis.movement.MovementMode
 import com.dancaai.app.data.model.Session
 import com.dancaai.app.data.model.SessionMetrics
 import com.dancaai.app.ui.theme.DcaTheme
@@ -131,9 +132,9 @@ fun ModuleMetricsGrid(
             ModuleCard(
                 icon = Icons.AutoMirrored.Rounded.DirectionsRun,
                 label = "Movimentos",
-                value = "—",
-                detail = "módulo em desenvolvimento",
-                deltaPp = null,
+                value = metrics.movementHitRatio.asPercent(),
+                detail = movementDetail(metrics),
+                deltaPp = pointsDelta(metrics.movementHitRatio, previous?.movementHitRatio),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -284,6 +285,23 @@ private fun ImprovementRow(title: String, description: String, share: Float) {
             )
         }
     }
+}
+
+/**
+ * Por que o cartão distingue quatro ausencias de medição
+ * ──────────────────────────────────────────
+ * Placar 0 a 0 acontece em modo Livre, em Desafio encerrado antes do metrônomo,
+ * em Desafio sem nenhum passo reconhecido, e em toda sessão gravada antes da
+ * coluna existir. As quatro leem igual nos números, mas significam coisas
+ * diferentes — e nenhuma delas é "acertou 0%", que o praticante leria como
+ * desempenho péssimo. O modo gravado é o que permite dizer qual é o caso.
+ */
+private fun movementDetail(metrics: SessionMetrics): String = when {
+    metrics.totalMovements > 0 ->
+        "${metrics.movementHits} de ${metrics.totalMovements} passos"
+    metrics.movementMode == MovementMode.LIVRE -> "modo livre, sem cobrança"
+    metrics.movementMode == MovementMode.DESAFIO -> "nenhum passo reconhecido"
+    else -> "sessão anterior ao módulo"
 }
 
 private fun Float?.asPercent(): String =

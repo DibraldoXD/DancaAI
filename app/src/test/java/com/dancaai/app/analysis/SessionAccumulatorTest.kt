@@ -1,6 +1,8 @@
 package com.dancaai.app.analysis
 
 import com.dancaai.app.MovementDirection
+import com.dancaai.app.analysis.movement.MovementMode
+import com.dancaai.app.data.model.SessionMetrics
 import com.dancaai.app.PostureIssue
 import com.dancaai.app.PostureResult
 import com.dancaai.app.PostureStatus
@@ -100,6 +102,54 @@ class SessionAccumulatorTest {
 
         assertEquals(1, taken.poseFrames)
         assertEquals(emptyMap<PostureIssue, Int>(), taken.postureIssueCounts)
+    }
+
+    @Test
+    fun `movimentos chegam ao snapshot`() {
+        accumulator.onMovement(MovementMode.DESAFIO, hits = 7, misses = 3)
+        val m = accumulator.snapshot()
+
+        assertEquals(MovementMode.DESAFIO, m.movementMode)
+        assertEquals(10, m.totalMovements)
+        assertEquals(0.7f, m.movementHitRatio!!, 0.0001f)
+    }
+
+    @Test
+    fun `onMovement substitui em vez de somar`() {
+        // O director já acumula o placar da sessão e o reemite; somar aqui contaria
+        // a mesma sequência uma vez por decisão, como acontece em onWeight.
+        accumulator.onMovement(MovementMode.DESAFIO, hits = 1, misses = 0)
+        accumulator.onMovement(MovementMode.DESAFIO, hits = 2, misses = 1)
+
+        assertEquals(3, accumulator.snapshot().totalMovements)
+    }
+
+    @Test
+    fun `desafio encerrado antes do metronomo nao produz razao`() {
+        // Nada julgado não é 0% de acerto: o cartão tem de cair no "—". Acontece com
+        // quem encerra a sessão sem nunca tocar no play do metrônomo.
+        accumulator.onMovement(MovementMode.DESAFIO, hits = 0, misses = 0)
+
+        assertNull(accumulator.snapshot().movementHitRatio)
+    }
+
+    @Test
+    fun `sessao anterior a migracao nao produz razao de movimento`() {
+        // As colunas novas chegam no valor padrão para toda sessão gravada antes da
+        // migração; inventar 0% aí reescreveria o histórico do aparelho.
+        val m = SessionMetrics()
+
+        assertNull(m.movementMode)
+        assertNull(m.movementHitRatio)
+    }
+
+    @Test
+    fun `sessao sem pose e sem movimento continua vazia`() {
+        // Pessoa fora do quadro a sessão inteira: o aviso de sessão vazia tem de
+        // aparecer, em vez de quatro cartões zerados.
+        accumulator.onMovement(MovementMode.DESAFIO, hits = 0, misses = 0)
+
+        assertTrue(accumulator.snapshot().isEmpty)
     }
 
     private fun bad(vararg issues: PostureIssue) =

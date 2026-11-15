@@ -520,6 +520,14 @@ fun TrainingScreen(
                                 cameraViewRef.value?.currentLandmarks
                                     ?.toPoseSample(frameTimeMs)
                                     ?.let(movementViewModel::onPose)
+                                // Placar do Desafio para o resultado da sessao. Le o
+                                // estado depois do onPose, nao o movementState da
+                                // composicao, que so chega no proximo frame. Em modo
+                                // Livre registra o modo com placar zero, e e isso que
+                                // deixa o cartao dizer "modo livre" em vez de "0%".
+                                movementViewModel.state.value.let { ms ->
+                                    accumulator.onMovement(ms.mode, ms.hits, ms.misses)
+                                }
                             }
                             if (!pausedState.value && movementRecorder.isRecording) {
                                 movementRecorder.onFrame(frameTimeMs)?.let { meta ->

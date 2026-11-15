@@ -41,4 +41,15 @@ data class SessionEntity(
     val rhythmAbsOffsetSumMs: Long = 0,
     val rhythmIntervalSumMs: Long = 0,
     val rhythmIntervalCount: Int = 0,
+
+    // ── módulo de execução de movimentos ──
+    /**
+     * Nome do MovementMode da sessão, ou vazio nas gravadas antes desta coluna.
+     * Sem ele, uma sessão em Livre, uma em Desafio sem o modelo e uma anterior à
+     * migração seriam indistinguíveis: as três leem 0 acertos e 0 erros, e o cartão
+     * mostraria `0%` como se fosse desempenho.
+     */
+    val movementMode: String = "",
+    val movementHits: Int = 0,
+    val movementMisses: Int = 0,
 )

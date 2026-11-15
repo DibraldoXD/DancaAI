@@ -2,6 +2,7 @@ package com.dancaai.app.data
 
 import android.content.Context
 import com.dancaai.app.PostureIssue
+import com.dancaai.app.analysis.movement.MovementMode
 import com.dancaai.app.data.local.DancaDatabase
 import com.dancaai.app.data.local.SessionEntity
 import com.dancaai.app.data.local.UserPreferences
@@ -80,6 +81,9 @@ class SessionRepository(context: Context) {
             rhythmAbsOffsetSumMs = metrics.rhythm.absOffsetSumMs,
             rhythmIntervalSumMs = metrics.rhythm.transitionIntervalSumMs,
             rhythmIntervalCount = metrics.rhythm.transitionIntervalCount,
+            movementMode = metrics.movementMode?.name.orEmpty(),
+            movementHits = metrics.movementHits,
+            movementMisses = metrics.movementMisses,
         ),
     )
 
@@ -147,7 +151,19 @@ private fun SessionEntity.sessionMetrics() = SessionMetrics(
         transitionIntervalSumMs = rhythmIntervalSumMs,
         transitionIntervalCount = rhythmIntervalCount,
     ),
+    movementMode = MOVEMENT_MODES_BY_NAME[movementMode],
+    movementHits = movementHits,
+    movementMisses = movementMisses,
 )
+
+/**
+ * Modo gravado de volta para enum; nulo quando a coluna está vazia (sessão
+ * anterior à migração) ou guarda um nome que o enum não tem mais — mesmo
+ * princípio de [decodeIssueCounts]: um modo renomeado some do histórico em vez de
+ * derrubar a leitura.
+ */
+private val MOVEMENT_MODES_BY_NAME: Map<String, MovementMode> =
+    MovementMode.entries.associateBy { it.name }
 
 /**
  * Pontuação derivada das medições. Vazia por enquanto — a fórmula de score de
