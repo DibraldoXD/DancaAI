@@ -258,6 +258,8 @@ fun TrainingScreen(
     // O participante vem do ViewModel, e não de um remember: perder a contagem
     // ao reabrir a tela significaria gravar duas pessoas com o mesmo código.
     val participant by viewModel.participant.collectAsStateWithLifecycle()
+    // Desligado, o rodape da tela mostra so o que o praticante usa.
+    val collectMode by viewModel.collectMode.collectAsStateWithLifecycle()
     val captureLabel = labelSelection.copy(participant = participant)
     // Pares (participante, passo) já gravados nesta tela. Repetir um é o sinal de
     // que alguém esqueceu de trocar de participante entre duas pessoas — o erro
@@ -312,7 +314,11 @@ fun TrainingScreen(
                             s.latencyMeanMs, s.latencyMedianMs, s.latencyMaxMs, s.latencyMinMs,
                         ),
                 )
-                SheetsUploader.uploadDetached(s.toSheetRow(sheetTimestamp()))
+                // O Log fica incondicional: e por ele que se le FPS e latencia pelo
+                // logcat sem ligar a coleta. O envio, nao: esta linha ia pra planilha
+                // em TODA sessao encerrada, independente de captura, e numa
+                // apresentacao publica cada participante acrescentaria uma linha.
+                if (collectMode) SheetsUploader.uploadDetached(s.toSheetRow(sheetTimestamp()))
             }
         }
         onEnd(elapsed, accumulator.snapshot())
@@ -321,7 +327,7 @@ fun TrainingScreen(
     // Encerrar com capturas pendentes abre primeiro a revisão de debug; sem elas,
     // fecha a sessão direto. Vale tanto pro botão quanto pro fim do cronômetro.
     fun finish() {
-        if (snapshots.isEmpty()) endSession() else showDebugResults = true
+        if (!collectMode || snapshots.isEmpty()) endSession() else showDebugResults = true
     }
 
     LaunchedEffect(paused) {
@@ -603,11 +609,13 @@ fun TrainingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (metronomePlaying) RhythmBadge(lastJudgement)
-            if (hasPermission) PostureBadge(postureResult)
+            // Ordem deliberada: numa sessao de Desafio o que a pessoa precisa ler
+            // primeiro, de relance, e o que fazer agora.
             if (hasPermission) {
                 MovementHud(state = movementState)
             }
+            if (metronomePlaying) RhythmBadge(lastJudgement)
+            if (hasPermission) PostureBadge(postureResult)
             MetronomeControl(
                 bpm = metronomeBpm,
                 playing = metronomePlaying,
@@ -622,66 +630,71 @@ fun TrainingScreen(
                     }
                 },
             )
-            CaptureLabelPill(label = captureLabel, onClick = { showLabelPicker = true })
-            MovementRecordButton(
-                recording = recordingMovement,
-                samples = recordedSamples,
-                elapsedMs = recordingElapsedMs,
-                // Gravar a 10 Hz com um rótulo de postura armado despeja centenas
-                // de amostras de trajetória no dataset de postura, onde elas contam
-                // como poses — exatamente o tipo de erro que só aparece no treino.
-                enabled = captureLabel.subject.group == CaptureGroup.MOVEMENT,
-                onClick = {
-                    if (movementRecorder.isRecording) {
-                        movementRecorder.stop()
-                        recordingMovement = false
-                    } else {
-                        val par = (participant?.number ?: 0) to captureLabel.subject
-                        if (!recordedPairs.add(par)) {
-                            Toast.makeText(
-                                context,
-                                "${participant?.token ?: "Sem participante"} já gravou " +
-                                    "${captureLabel.subject.shortDisplay} — trocou de pessoa?",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        }
-                        // mesma base de tempo dos frames da câmera (uptimeMillis),
-                        // senão a grade de amostragem nasce deslocada
-                        movementRecorder.start(SystemClock.uptimeMillis())
-                        recordingMovement = true
-                        recordedSamples = 0
-                        recordingElapsedMs = 0L
-                    }
-                },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                RegisterButton(
-                    count = snapshots.size,
+            // Aparato de coleta de dataset: atras do interruptor do Perfil. Numa
+            // apresentacao publica isto nao e so ruido na tela, e dado de coleta
+            // misturado com gente que nao consentiu com coleta.
+            if (collectMode) {
+                CaptureLabelPill(label = captureLabel, onClick = { showLabelPicker = true })
+                MovementRecordButton(
+                    recording = recordingMovement,
+                    samples = recordedSamples,
+                    elapsedMs = recordingElapsedMs,
+                    // Gravar a 10 Hz com um rótulo de postura armado despeja centenas
+                    // de amostras de trajetória no dataset de postura, onde elas contam
+                    // como poses — exatamente o tipo de erro que só aparece no treino.
+                    enabled = captureLabel.subject.group == CaptureGroup.MOVEMENT,
                     onClick = {
-                        // sem pose no enquadramento a captura não acontece; antes
-                        // disso o toque falhava em silêncio e a linha que faltava
-                        // só apareceria depois, na planilha
-                        if (!captureAndUpload()) {
-                            Toast.makeText(
-                                context,
-                                "Ninguém no enquadramento — nada foi registrado",
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                        if (movementRecorder.isRecording) {
+                            movementRecorder.stop()
+                            recordingMovement = false
+                        } else {
+                            val par = (participant?.number ?: 0) to captureLabel.subject
+                            if (!recordedPairs.add(par)) {
+                                Toast.makeText(
+                                    context,
+                                    "${participant?.token ?: "Sem participante"} já gravou " +
+                                        "${captureLabel.subject.shortDisplay} — trocou de pessoa?",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                            }
+                            // mesma base de tempo dos frames da câmera (uptimeMillis),
+                            // senão a grade de amostragem nasce deslocada
+                            movementRecorder.start(SystemClock.uptimeMillis())
+                            recordingMovement = true
+                            recordedSamples = 0
+                            recordingElapsedMs = 0L
                         }
                     },
                 )
-                ContinuousCaptureButton(
-                    armed = continuousArmed,
-                    capturing = continuousCapturing,
-                    enabled = metronomePlaying,
-                    onClick = {
-                        when {
-                            continuousCapturing -> Unit // ciclo em andamento, não cancela
-                            continuousArmed -> continuousArmed = false // cancela o aviso
-                            else -> continuousArmed = true
-                        }
-                    },
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    RegisterButton(
+                        count = snapshots.size,
+                        onClick = {
+                            // sem pose no enquadramento a captura não acontece; antes
+                            // disso o toque falhava em silêncio e a linha que faltava
+                            // só apareceria depois, na planilha
+                            if (!captureAndUpload()) {
+                                Toast.makeText(
+                                    context,
+                                    "Ninguém no enquadramento — nada foi registrado",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        },
+                    )
+                    ContinuousCaptureButton(
+                        armed = continuousArmed,
+                        capturing = continuousCapturing,
+                        enabled = metronomePlaying,
+                        onClick = {
+                            when {
+                                continuousCapturing -> Unit // ciclo em andamento, não cancela
+                                continuousArmed -> continuousArmed = false // cancela o aviso
+                                else -> continuousArmed = true
+                            }
+                        },
+                    )
+                }
             }
             EndButton { finish() }
         }
@@ -692,7 +705,7 @@ fun TrainingScreen(
         }
 
         // seletor do rótulo de coleta (sobrepõe a câmera enquanto está aberto)
-        if (showLabelPicker) {
+        if (showLabelPicker && collectMode) {
             CaptureLabelPicker(
                 current = captureLabel,
                 onChange = { labelSelection = it },

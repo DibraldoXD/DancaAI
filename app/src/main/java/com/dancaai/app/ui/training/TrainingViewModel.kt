@@ -29,6 +29,17 @@ class TrainingViewModel(application: Application) : AndroidViewModel(application
         .map { ParticipantId.ofPersisted(it.collectParticipant) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /**
+     * Se o aparato de coleta aparece na tela de Treino.
+     *
+     * O valor inicial `false` é deliberado, não um placeholder: a primeira
+     * emissão do DataStore leva alguns quadros, e começar ligado piscaria código
+     * de participante na tela de quem nunca consentiu com coleta.
+     */
+    val collectMode: StateFlow<Boolean> = repository.settings
+        .map { it.collectModeEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /** Próxima pessoa da fila — o caminho normal entre participantes. */
     fun nextParticipant() {
         val atual = participant.value
