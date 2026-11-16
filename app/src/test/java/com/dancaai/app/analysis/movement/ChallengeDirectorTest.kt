@@ -102,6 +102,91 @@ class ChallengeDirectorTest {
         assertTrue(d.hits + d.misses > 0)
     }
 
+    // ── tempo-limite do pedido ───────────────────────────────────────────────────────
+
+    @Test
+    fun `pedido sem veredito por 12 s cede a vez sem contar erro`() {
+        // Medido com as gravações reais (DesafioReplayTest): quando o classificador lê
+        // o passo pedido como o passo recém-contado, a trava engole tudo e o pedido
+        // ficava parado por até 131 s.
+        val d = director()
+        d.onDecision(DanceStep.BASE_1, nowMs = 0)
+        val pedido = d.prompt
+
+        assertEquals(ChallengeDirector.Outcome.Waiting, d.onDecision(DanceStep.BASE_1, nowMs = 11_999))
+        val r = d.onDecision(DanceStep.BASE_1, nowMs = 12_000)
+
+        assertEquals(ChallengeDirector.Outcome.Skipped(pedido), r)
+        assertEquals(1, d.hits)
+        assertEquals(0, d.misses)
+        // segue adiante como se o passo tivesse sido feito, sem pontuar
+        assertEquals(pedido, d.current)
+        assertTrue(StepGrammar.successorsOf(pedido).contains(d.prompt))
+    }
+
+    @Test
+    fun `abertura travada depois do giro em linha cede para a base 2`() {
+        // O caso que o replay achou: do giro em linha só se sai para a abertura,
+        // então re-sortear a partir do mesmo estado devolveria a mesma abertura.
+        val d = director()
+        d.onDecision(DanceStep.GIRO_LINHA, nowMs = 0)
+        assertEquals(DanceStep.ABERTURA, d.prompt)
+
+        d.onDecision(DanceStep.GIRO_LINHA, nowMs = 12_000)
+
+        assertEquals(DanceStep.ABERTURA, d.current)
+        assertEquals(DanceStep.BASE_2, d.prompt)
+    }
+
+    @Test
+    fun `indecisao tambem gasta o tempo do pedido`() {
+        val d = director()
+        d.onDecision(DanceStep.BASE_1, nowMs = 0)
+        val pedido = d.prompt
+
+        assertEquals(ChallengeDirector.Outcome.Skipped(pedido), d.onDecision(null, nowMs = 12_000))
+    }
+
+    @Test
+    fun `o tempo do pedido recomeca a cada veredito`() {
+        val d = director()
+        d.onDecision(null, nowMs = 0)
+        d.onDecision(DanceStep.BASE_1, nowMs = 10_000)
+        val pedido = d.prompt
+
+        assertEquals(ChallengeDirector.Outcome.Waiting, d.onDecision(DanceStep.BASE_1, nowMs = 15_000))
+        assertEquals(pedido, d.prompt)
+    }
+
+    @Test
+    fun `pedido novo igual ao passo travado volta a valer como acerto`() {
+        // Quem só sabe Base 1: depois de uma troca por tempo o pedido pode voltar a
+        // ser Base 1, e aí a trava não pode engolir justamente o passo pedido.
+        val d = generateSequence(0) { it + 1 }
+            .map { ChallengeDirector(Random(it)).apply { onDecision(DanceStep.BASE_1, nowMs = 0) } }
+            .first { it.prompt == DanceStep.GIRO_INVERTIDO }
+
+        d.onDecision(DanceStep.BASE_1, nowMs = 12_000)
+        assertEquals(DanceStep.BASE_1, d.prompt)
+
+        assertEquals(
+            ChallengeDirector.Outcome.Hit(DanceStep.BASE_1),
+            d.onDecision(DanceStep.BASE_1, nowMs = 12_500),
+        )
+    }
+
+    @Test
+    fun `voltar de uma pausa nao troca o pedido na hora`() {
+        val d = director()
+        d.onDecision(DanceStep.BASE_1, nowMs = 0)
+        val pedido = d.prompt
+
+        d.restartPromptTimer()
+
+        assertEquals(ChallengeDirector.Outcome.Waiting, d.onDecision(DanceStep.BASE_1, nowMs = 60_000))
+        assertEquals(pedido, d.prompt)
+    }
+
     @Test
     fun `reset volta a pedir a base 1`() {
         val d = director()

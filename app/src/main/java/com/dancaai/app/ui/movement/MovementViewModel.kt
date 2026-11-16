@@ -128,6 +128,7 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
             window.reset()
             vote.reset()
             director.onDecision(null)
+            director.restartPromptTimer()
         }
         _state.update {
             it.copy(
@@ -162,18 +163,25 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
         val prediction = classifier.classify(completed) ?: return
 
         when (val result = vote.add(prediction)) {
-            VoteResult.Undecided -> publish(decided = null)
+            VoteResult.Undecided -> publish(decided = null, nowMs = sample.timeMs)
             is VoteResult.Decided -> publish(
                 decided = result.step,
                 confidence = result.confidence,
                 agreement = result.agreement,
+                nowMs = sample.timeMs,
             )
         }
     }
 
-    private fun publish(decided: DanceStep?, confidence: Float = 0f, agreement: Float = 0f) {
+    private fun publish(
+        decided: DanceStep?,
+        confidence: Float = 0f,
+        agreement: Float = 0f,
+        nowMs: Long,
+    ) {
         val outcome = if (_state.value.mode == MovementMode.DESAFIO) {
-            director.onDecision(decided)
+            // o tempo do quadro alimenta o tempo-limite do pedido
+            director.onDecision(decided, nowMs)
         } else {
             ChallengeDirector.Outcome.Waiting
         }
@@ -190,6 +198,8 @@ class MovementViewModel(application: Application) : AndroidViewModel(application
                 lastOutcome = when (outcome) {
                     is ChallengeDirector.Outcome.Hit -> MovementUiState.Outcome.HIT
                     is ChallengeDirector.Outcome.Miss -> MovementUiState.Outcome.MISS
+                    // pedido trocado por tempo: não houve veredito, a cor volta ao neutro
+                    is ChallengeDirector.Outcome.Skipped -> null
                     ChallengeDirector.Outcome.Waiting -> current.lastOutcome
                 },
             )

@@ -35,14 +35,21 @@ import kotlin.random.Random
  * "giro em linha" onde houve Base 2, o pedido seguinte será abertura, que é a
  * saída obrigatória do giro em linha. A sequência se recompõe no passo seguinte.
  *
- * O que esta classe não resolve
- * ─────────────────────────────
- * Quem insiste no mesmo passo congela o placar: a trava segura toda decisão
- * idêntica, e só uma indecisão — a pessoa parando — a solta. O pedido exibido
- * continua correto, mas nada avança. Quem dá sinal de vida nesse caso é a tela,
- * que mostra ao lado do pedido o passo sendo lido agora. Resolver também o
- * placar exigiria um tempo-limite, e com ele uma constante a calibrar com
- * praticantes — fica para depois, junto da pontuação.
+ * Tempo-limite do pedido
+ * ───────────────────────
+ * A trava acima tem um ponto cego: quando o classificador lê o passo pedido como
+ * o passo recém-contado, toda decisão é engolida e o pedido não sai do lugar. O
+ * replay das gravações reais (`DesafioReplayTest`) mediu isso: um participante
+ * ficava até 131 s parado na abertura pedida depois do giro em linha — o par que
+ * o modelo separa pior, e do giro em linha só se sai para a abertura.
+ *
+ * Passados [STALE_PROMPT_MS] sem veredito, o pedido cede a vez: o director segue
+ * adiante como se o passo tivesse sido feito, sem contar acerto nem erro, e
+ * sorteia o próximo a partir dele. Seguir a partir do pedido, e não re-sortear do
+ * mesmo estado, é o que destrava os estados de saída única.
+ *
+ * Quem insiste no mesmo passo continua sem pontuar — o placar só anda com
+ * veredito — mas o pedido passa a mudar, e a tela mostra ao lado o passo lido.
  */
 class ChallengeDirector(private val random: Random = Random.Default) {
 
@@ -67,12 +74,17 @@ class ChallengeDirector(private val random: Random = Random.Default) {
     /** Último passo contabilizado, para não contar a mesma execução duas vezes. */
     private var lastCounted: DanceStep? = null
 
+    /** Instante em que o pedido atual passou a valer; nulo até a próxima decisão. */
+    private var promptSinceMs: Long? = null
+
     /** O que aconteceu na última decisão entregue a [onDecision]. */
     sealed interface Outcome {
         /** Mesma execução de antes, ou o voto sem decisão. */
         data object Waiting : Outcome
         data class Hit(val step: DanceStep) : Outcome
         data class Miss(val expected: DanceStep, val actual: DanceStep) : Outcome
+        /** O pedido venceu sem veredito e cedeu a vez; não conta acerto nem erro. */
+        data class Skipped(val prompt: DanceStep) : Outcome
     }
 
     /**
@@ -83,18 +95,20 @@ class ChallengeDirector(private val random: Random = Random.Default) {
      * ali é também o que permite a mesma execução contar de novo depois de uma
      * pausa.
      */
-    fun onDecision(decided: DanceStep?): Outcome {
-        if (decided == null) {
-            lastCounted = null
-            return Outcome.Waiting
+    fun onDecision(decided: DanceStep?, nowMs: Long = 0L): Outcome {
+        val since = promptSinceMs ?: nowMs.also { promptSinceMs = it }
+
+        if (decided == null || decided == lastCounted) {
+            if (decided == null) lastCounted = null
+            return if (nowMs - since >= STALE_PROMPT_MS) skip(nowMs) else Outcome.Waiting
         }
-        if (decided == lastCounted) return Outcome.Waiting
 
         lastCounted = decided
         val expected = prompt
         val previous = current
         current = decided
         prompt = StepGrammar.draw(from = decided, avoid = previous, random = random)
+        promptSinceMs = nowMs
 
         return if (decided == expected) {
             hits++
@@ -105,11 +119,40 @@ class ChallengeDirector(private val random: Random = Random.Default) {
         }
     }
 
+    private fun skip(nowMs: Long): Outcome {
+        val skipped = prompt
+        val previous = current
+        current = skipped
+        prompt = StepGrammar.draw(from = skipped, avoid = previous, random = random)
+        // Se o pedido novo é justamente o passo que a trava segura, soltá-la: senão
+        // quem está fazendo o passo pedido nunca seria contado.
+        if (prompt == lastCounted) lastCounted = null
+        promptSinceMs = nowMs
+        return Outcome.Skipped(skipped)
+    }
+
+    /**
+     * Recomeça a contagem do tempo-limite na próxima decisão. Para quando o
+     * julgamento para (pausa, metrônomo desligado): o tempo parado não é da pessoa.
+     */
+    fun restartPromptTimer() {
+        promptSinceMs = null
+    }
+
     fun reset() {
         prompt = StepGrammar.FIRST
         current = null
         hits = 0
         misses = 0
         lastCounted = null
+        promptSinceMs = null
+    }
+
+    companion object {
+        /**
+         * Três ciclos de passo sem veredito (uma execução leva 2,5 a 4,0 s). Ponto de
+         * partida a calibrar com praticantes; o `DesafioReplayTest` mede o efeito.
+         */
+        const val STALE_PROMPT_MS = 12_000L
     }
 }
