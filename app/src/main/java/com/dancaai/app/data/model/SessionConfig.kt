@@ -18,10 +18,11 @@ data class SessionConfig(
     val bpm: Int = Metronome.DEFAULT_BPM,
     val beatPattern: BeatPattern = BeatPattern.THREE_AND_PAUSE,
     /**
-     * Livre ou Desafio, escolhido antes de comecar. Padrao Livre: pontuar quem
-     * so queria experimentar e pior que um toque a mais na Nova sessao.
+     * Livre ou Desafio, escolhido antes de começar. Padrão Desafio: é o modo que dá
+     * retorno sobre os movimentos, e com Livre de padrão sessões inteiras rodaram
+     * sem cobrança por ninguém ter visto o seletor.
      */
-    val movementMode: MovementMode = MovementMode.LIVRE,
+    val movementMode: MovementMode = MovementMode.DESAFIO,
 ) {
     val durationSec: Int get() = durationMin * 60
 

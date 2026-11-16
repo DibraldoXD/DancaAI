@@ -7,10 +7,11 @@ import org.junit.Test
 class SessionConfigTest {
 
     @Test
-    fun `sessao nasce em modo livre`() {
-        // Livre é o padrão de propósito: pontuar alguém que só queria experimentar
-        // é pior que um toque a mais na tela de Nova sessão, onde quem opera já
-        // está escolhendo BPM e duração.
-        assertEquals(MovementMode.LIVRE, SessionConfig().movementMode)
+    fun `sessao nasce em modo desafio`() {
+        // O padrão era Livre, com o seletor abaixo da dobra na Nova sessão: no teste em
+        // aparelho de 16/11 três sessões seguidas rodaram em Livre sem que quem operava
+        // percebesse que havia o que escolher. O Desafio é o modo que entrega retorno
+        // sobre os movimentos; o Livre continua a um toque.
+        assertEquals(MovementMode.DESAFIO, SessionConfig().movementMode)
     }
 }

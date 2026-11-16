@@ -104,31 +104,8 @@ fun SessionScreen(
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
-            SectionLabel("Metrônomo")
-            Spacer(Modifier.height(10.dp))
-            BpmCard(
-                bpm = config.bpm,
-                bpmRange = style.bpmRange,
-                onBpmChange = { bpm -> onConfigChange { it.copy(bpm = bpm) } },
-                pattern = config.beatPattern,
-                onPatternChange = { pattern -> onConfigChange { it.copy(beatPattern = pattern) } },
-            )
-
-            Spacer(Modifier.height(24.dp))
-            SectionLabel("Duração")
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SessionConfig.DURATION_OPTIONS.forEach { minutes ->
-                    DurationCard(
-                        minutes = minutes,
-                        selected = config.durationMin == minutes,
-                        onClick = { onConfigChange { it.copy(durationMin = minutes) } },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
+            // Logo abaixo do estilo, de propósito: no fim da tela ficava abaixo da
+            // dobra, escondido atrás do botão Começar, e ninguém via que havia modo.
             Spacer(Modifier.height(24.dp))
             SectionLabel("Modo")
             Spacer(Modifier.height(10.dp))
@@ -153,6 +130,31 @@ fun SessionScreen(
                     color = colors.onSurfaceVar,
                     modifier = Modifier.padding(top = 12.dp),
                 )
+            }
+
+            Spacer(Modifier.height(24.dp))
+            SectionLabel("Metrônomo")
+            Spacer(Modifier.height(10.dp))
+            BpmCard(
+                bpm = config.bpm,
+                bpmRange = style.bpmRange,
+                onBpmChange = { bpm -> onConfigChange { it.copy(bpm = bpm) } },
+                pattern = config.beatPattern,
+                onPatternChange = { pattern -> onConfigChange { it.copy(beatPattern = pattern) } },
+            )
+
+            Spacer(Modifier.height(24.dp))
+            SectionLabel("Duração")
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SessionConfig.DURATION_OPTIONS.forEach { minutes ->
+                    DurationCard(
+                        minutes = minutes,
+                        selected = config.durationMin == minutes,
+                        onClick = { onConfigChange { it.copy(durationMin = minutes) } },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
 
             Spacer(Modifier.height(24.dp))

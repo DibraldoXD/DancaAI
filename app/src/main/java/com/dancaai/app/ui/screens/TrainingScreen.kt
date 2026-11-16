@@ -826,7 +826,7 @@ private fun PostureBadge(result: PostureResult) {
  * um veredito vazio.
  */
 /** Segundos de contagem antes do metrônomo começar. */
-private const val COUNTDOWN_SECONDS = 10
+private const val COUNTDOWN_SECONDS = 5
 private const val COUNTDOWN_TONE_VOLUME = 80
 private const val COUNTDOWN_TONE_MS = 150
 
