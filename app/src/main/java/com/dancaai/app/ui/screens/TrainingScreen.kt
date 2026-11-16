@@ -2,6 +2,7 @@ package com.dancaai.app.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -52,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -618,16 +620,13 @@ fun TrainingScreen(
             )
         }
 
-        // ── HUD inferior: registrar + encerrar ──────────────────────
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 20.dp, end = 16.dp)
-                .navigationBarsOrMinPadding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        // ── HUD inferior ───────────────────────────────────────────
+        // Dois blocos, para poderem ser arrumados de dois jeitos. Em retrato vão
+        // empilhados, como sempre. Deitado, a pilha é mais alta que a tela: o bloco do
+        // passo cobria o cartão de apoio e o "Encerrar sessão" saía do quadro, sem
+        // como terminar a sessão. Aí vão lado a lado — retorno à esquerda, controles à
+        // direita.
+        val feedbackBlocks: @Composable () -> Unit = {
             // Ordem deliberada: numa sessao de Desafio o que a pessoa precisa ler
             // primeiro, de relance, e o que fazer agora.
             if (hasPermission) {
@@ -635,6 +634,8 @@ fun TrainingScreen(
             }
             if (metronomePlaying) RhythmBadge(lastJudgement)
             if (hasPermission) PostureBadge(postureResult)
+        }
+        val controlBlocks: @Composable () -> Unit = {
             MetronomeControl(
                 bpm = metronomeBpm,
                 playing = metronomePlaying,
@@ -716,6 +717,45 @@ fun TrainingScreen(
                 }
             }
             EndButton { finish() }
+        }
+        val landscape =
+            LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (landscape) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp)
+                    .navigationBarsOrMinPadding(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) { feedbackBlocks() }
+                // Com o modo coleta ligado os controles passam da altura da tela
+                // deitada; a rolagem garante que o Encerrar continue alcançável.
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) { controlBlocks() }
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 20.dp, end = 16.dp)
+                    .navigationBarsOrMinPadding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                feedbackBlocks()
+                controlBlocks()
+            }
         }
 
         // veil de pausa
