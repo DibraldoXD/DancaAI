@@ -24,6 +24,10 @@ android {
         versionCode = 1
         versionName = "1.0"
 
+        // Runner dos testes instrumentados (app/src/androidTest). Sem ele o
+        // `connectedDebugAndroidTest` não encontra teste nenhum.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
         // URL do Google Apps Script que recebe as capturas de pontos corporais
         // (ver README/CLAUDE.md). Vazio = envio automático desativado, sem quebrar o build.
         buildConfigField(
@@ -90,4 +94,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
 }

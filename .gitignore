@@ -38,3 +38,7 @@ __pycache__/
 # O pose_landmarker_lite.task do MediaPipe CONTINUA versionado: e modelo
 # pre-treinado do Google, nao derivado de ninguem daqui.
 app/src/main/assets/movement_classifier.tflite
+
+# Fixture do teste instrumentado de execucao de movimentos: trajetorias de pontos
+# corporais de participantes. Mesmo motivo do .tflite acima — repositorio publico.
+app/src/androidTest/assets/movement_recordings.csv
