@@ -1,5 +1,28 @@
 # Classificador de postura (TFLite) — A.1.3
 
+> **Superado por `modelo_postura/treinar_multilabel.py`. Não treine a partir
+> daqui.**
+>
+> Esta estrutura está errada em duas premissas, e as duas foram corrigidas no
+> pipeline atual:
+>
+> - **Rótulo binário** (`correta`/`incorreta`). No uso real os desvios são
+>   independentes e simultâneos: alguém pode estar com o ombro esquerdo caído *e*
+>   os ombros à frente. O pipeline atual é multirrótulo, com três saídas sigmoid
+>   (`OE`, `OD`, `OF`), e é o que o `PostureModel.kt` embarcado espera.
+> - **Normalização pelo span de ombros**, que colapsa quando a pessoa gira o
+>   corpo. O achado do classificador de movimentos — normalizar pelo comprimento
+>   do **tronco** — vale aqui também, e o pipeline atual usa a distância 2D entre
+>   ombros no bloco de coordenadas, com o tronco entrando como feature própria
+>   para o modelo corrigir a perspectiva do eixo z.
+>
+> Além disso, a validação aqui é um `train_test_split` estratificado, que deixa o
+> mesmo participante cair nos dois lados e mede memorização em vez de
+> generalização; o pipeline atual usa `GroupKFold` por participante.
+>
+> O conteúdo abaixo fica como registro da atividade A.1.3 e do que foi entregue no
+> PR #11. Para treinar e embarcar, siga `modelo_postura/`.
+
 Estrutura de treino do classificador embarcado de postura previsto na F.1 do
 cronograma do TCC02: "classificador TFLite embarcado treinado sobre coordenadas xyz
 de dançarinos qualificados".
