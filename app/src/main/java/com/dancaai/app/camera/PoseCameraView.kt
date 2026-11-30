@@ -16,12 +16,13 @@ import com.dancaai.app.BuildConfig
 import com.dancaai.app.OverlayView
 import com.dancaai.app.PoseLandmarkerHelper
 import com.dancaai.app.PostureResult
-import com.dancaai.app.PostureValidator
 import com.dancaai.app.StepCounter
 import com.dancaai.app.WeightInfo
 import com.dancaai.app.WeightLeg
 import com.dancaai.app.analysis.FootStepTimer
 import com.dancaai.app.analysis.MarkingTraceLogger
+import com.dancaai.app.analysis.posture.PostureAnalyzer
+import com.dancaai.app.analysis.posture.PostureModel
 import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import java.io.File
 import java.text.SimpleDateFormat
@@ -51,6 +52,14 @@ class PoseCameraView @JvmOverloads constructor(
     private var poseHelper: PoseLandmarkerHelper? = null
     private var lifecycleOwner: LifecycleOwner? = null
     private var isFrontCamera = false
+
+    /**
+     * Modelo embarcado de postura, carregado uma vez por view.
+     *
+     * `null` quando o `.tflite` não está nos assets, e aí o veredito é só o das
+     * regras — exatamente o comportamento de hoje. Ver [PostureModel.load].
+     */
+    private var postureModel: PostureModel? = PostureModel.load(context)
 
     // ProcessCameraProvider.getInstance() é assíncrono (a 1ª chamada demora um
     // pouco pra resolver). Se switchCamera()/bind() for chamado de novo antes do
@@ -231,7 +240,7 @@ class PoseCameraView @JvmOverloads constructor(
             val posture = if (hasPerson) {
                 val first = landmarks[0]
                 AngleCalculator.compute(first)?.let { overlayView.updateAngles(it) }
-                PostureValidator.validate(first)
+                PostureAnalyzer.analyze(first, postureModel)
             } else {
                 PostureResult.Unknown
             }
@@ -252,6 +261,8 @@ class PoseCameraView @JvmOverloads constructor(
         traceLogger?.close()
         traceLogger = null
         stepCounter.reset()
+        postureModel?.close()
+        postureModel = null
         runCatching {
             poseHelper?.clearPoseLandmarker()
             poseHelper = null
