@@ -31,6 +31,8 @@ from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
+import features_postura
+
 RANDOM_STATE = 42
 np.random.seed(RANDOM_STATE)
 tf.random.set_seed(RANDOM_STATE)
@@ -171,69 +173,18 @@ print(
 
 # %% ─────────────────────── 3. features ───────────────────────
 
-SUPERIORES = ["NAR", "ORE-E", "ORE-D", "OMB-E", "OMB-D", "QDR-E", "QDR-D"]
-INFERIORES = ["JOE-E", "JOE-D", "TRN-E", "TRN-D"]
+SUPERIORES, INFERIORES = features_postura.SUPERIORES, features_postura.INFERIORES
 
+# As features vivem em `features_postura.py` e não aqui. Não é organização por
+# gosto: o vetor-ouro que amarra o Kotlin (`vetor_ouro_postura.py` →
+# `PostureFeaturesTest`) tem de sair do MESMO código que treina o modelo, senão
+# ele atesta a cópia, não o original. Ver o cabeçalho daquele módulo.
+CONJUNTOS, AUX = features_postura.construir_conjuntos(df)
+X_todas = CONJUNTOS["coordenadas (33) + dist"]
+X_geo = CONJUNTOS["geométricas (9) + dist"]
 
-def xyz(marco: str) -> np.ndarray:
-    return df[[f"{marco}_x", f"{marco}_y", f"{marco}_z"]].to_numpy(dtype=float)
-
-
-# Referencial do corpo: origem no meio do quadril, escala pela distância entre
-# ombros — remove distância da câmera e estatura, que senão viram o "sinal".
-quadril_centro = (xyz("QDR-E") + xyz("QDR-D")) / 2.0
-ombro_esq, ombro_dir = xyz("OMB-E"), xyz("OMB-D")
-escala = np.linalg.norm(ombro_esq[:, :2] - ombro_dir[:, :2], axis=1)
-escala = np.where(escala < 1e-6, np.nan, escala)
-
-
-def bloco_coordenadas(marcos: list[str]) -> pd.DataFrame:
-    dados = {}
-    for m in marcos:
-        v = (xyz(m) - quadril_centro) / escala[:, None]
-        dados[f"{m}_xn"], dados[f"{m}_yn"], dados[f"{m}_zn"] = v[:, 0], v[:, 1], v[:, 2]
-    return pd.DataFrame(dados, index=df.index)
-
-
-X_todas = bloco_coordenadas(SUPERIORES + INFERIORES)  # 33 coordenadas
-
-# Features geométricas: as mesmas grandezas que as regras usam, mais indicadores
-# de cabeça projetada à frente.
-span = np.abs(ombro_dir[:, 0] - ombro_esq[:, 0])
-span_seguro = np.where(span < 1e-6, np.nan, span)
-ombro_dy = ombro_esq[:, 1] - ombro_dir[:, 1]  # positivo = ombro esquerdo mais baixo
-angulo_ombros = np.degrees(np.arctan2(ombro_dy, np.abs(ombro_dir[:, 0] - ombro_esq[:, 0])))
-z_ombros = (ombro_esq[:, 2] + ombro_dir[:, 2]) / 2.0
-z_quadril = quadril_centro[:, 2]
-zdiff_norm = (z_ombros - z_quadril) / span_seguro
-ombro_meio = (ombro_esq + ombro_dir) / 2.0
-tilt_lateral = np.degrees(
-    np.arctan2(ombro_meio[:, 0] - quadril_centro[:, 0], quadril_centro[:, 1] - ombro_meio[:, 1])
-)
-orelha_esq, orelha_dir, nariz = xyz("ORE-E"), xyz("ORE-D"), xyz("NAR")
-
-X_geo = pd.DataFrame(
-    {
-        "angulo_ombros": angulo_ombros,
-        "zdiff_norm": zdiff_norm,
-        "tilt_lateral": tilt_lateral,
-        "assimetria_z_ombros": (ombro_esq[:, 2] - ombro_dir[:, 2]) / span_seguro,
-        "nariz_z_norm": (nariz[:, 2] - z_quadril) / span_seguro,
-        "orelhas_z_norm": ((orelha_esq[:, 2] + orelha_dir[:, 2]) / 2 - z_quadril) / span_seguro,
-        "orelha_ombro_dy_esq": (orelha_esq[:, 1] - ombro_esq[:, 1]) / span_seguro,
-        "orelha_ombro_dy_dir": (orelha_dir[:, 1] - ombro_dir[:, 1]) / span_seguro,
-        "razao_tronco_ombros": np.linalg.norm(ombro_meio[:, :2] - quadril_centro[:, :2], axis=1)
-        / span_seguro,
-    },
-    index=df.index,
-)
-
-# A contagem no nome exclui o `tronco`, acrescentado mais abaixo aos dois conjuntos:
-# ele não é uma feature de postura, é a distância da câmera, e entra justamente para o
-# modelo poder corrigir o viés de perspectiva do eixo z.
-CONJUNTOS = {"coordenadas (33) + dist": X_todas, "geométricas (9) + dist": X_geo}
-for nome, X in CONJUNTOS.items():
-    CONJUNTOS[nome] = X.fillna(X.median(numeric_only=True))
+span, tronco = AUX["span"], AUX["tronco"]
+ombro_dy, angulo_ombros, zdiff_norm = AUX["ombro_dy"], AUX["angulo_ombros"], AUX["zdiff_norm"]
 
 # %% ───────────── 4. regras do app como baseline multirrótulo ─────────────
 
@@ -275,9 +226,7 @@ LIMIAR_NIVEL_OMBROS = 5.0
 MIN_RAZAO_FRONTAL = 0.60
 OF_NAS_REGRAS = False  # espelha PostureValidator.kt: regra desativada
 
-tronco = np.linalg.norm(ombro_meio[:, :2] - quadril_centro[:, :2], axis=1)
-tronco_seguro = np.where(tronco < 1e-4, np.nan, tronco)
-razao_frontal = np.nan_to_num(span / tronco_seguro, nan=0.0)
+razao_frontal = AUX["razao_frontal"]
 vista_frontal = razao_frontal >= MIN_RAZAO_FRONTAL
 desnivelado = np.abs(angulo_ombros) > LIMIAR_NIVEL_OMBROS
 
@@ -302,10 +251,6 @@ Y_regras = np.column_stack(
     ]
 ).astype(int)
 
-# A distância entra como feature para o modelo poder aprender a correção que nenhum
-# limiar fixo consegue. `tronco` é o proxy: maior = mais perto da câmera.
-for _conjunto in CONJUNTOS.values():
-    _conjunto["tronco"] = tronco
 
 # %% ──────────── 5. quais coordenadas importam para cada desvio ────────────
 
@@ -573,10 +518,23 @@ Para embarcar
 · Ordem das saídas ({len(DESVIOS)} floats, sigmoid independente): {DESVIOS}
   Cada valor é a probabilidade daquele desvio, entre 0 e 1.
 
+· O lado Android JÁ ESTÁ PRONTO. Para embarcar este modelo, copie o arquivo:
+
+      cp postura.tflite ../app/src/main/assets/
+
+  Nada mais. PostureFeatures.kt monta as features dos dois conjuntos, escolhe
+  entre eles pela forma do tensor de entrada, e PostureAnalyzer.kt já compõe
+  regras + modelo. Sem o arquivo nos assets o app roda como hoje, sem retorno de
+  ombros à frente.
+
+· SE A LISTA DE FEATURES ACIMA mudar em relação ao que o Kotlin monta, o
+  PostureFeaturesTest falha. Ele compara contra o vetor-ouro em
+  app/src/test/resources/, que sai de `python vetor_ouro_postura.py` — rode o
+  gerador depois de qualquer mudança em features_postura.py, e corrija
+  PostureFeatures.kt se o teste acusar.
+
 · NA ARQUITETURA HÍBRIDA o app usa apenas a saída de OF. Ombro caído esquerdo e
   direito continuam vindo do PostureValidator, que ganha do modelo nesses dois.
-  Em Kotlin: PostureValidator devolve a lista de desvios como hoje, e
-  SHOULDERS_FORWARD passa a ser decidido pelo modelo em vez do limiar de z.
   Postura boa segue sendo o caso em que a lista final está vazia.
 
 · A normalização está dentro do grafo: passe as features cruas, sem escalar.
