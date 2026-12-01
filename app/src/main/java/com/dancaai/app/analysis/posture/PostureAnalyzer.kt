@@ -25,22 +25,35 @@ import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
  * onde aprender compensa — o modelo recebe a distância como entrada e corrige a
  * perspectiva em vez de supô-la constante.
  *
- * Enquanto o `.tflite` não está nos assets, [analyze] devolve exatamente o que as
- * regras devolvem hoje. O app não ganha nem perde nada; é o estado atual.
+ * O `postura.tflite` não é versionado aqui: foi treinado sobre dados corporais
+ * dos participantes da coleta e este repositório é público (ver `.gitignore`).
+ * Sem ele nos assets, [analyze] devolve exatamente o que as regras devolvem, que
+ * em ombros à frente é silêncio — o app não quebra, só não comenta esse desvio.
  */
 object PostureAnalyzer {
 
     /**
      * Acima desta probabilidade, ombros à frente é apontado ao praticante.
      *
-     * 0,5 é **ponto de partida**, não valor calibrado: calibrá-lo é a atividade
-     * A.3.3 do cronograma, e a tabela que `treinar_multilabel.py` imprime (precisão,
-     * recall e fração de postura ruim liberada por limiar) é o insumo. O equilíbrio
-     * não é simétrico — num app de treino, liberar postura ruim é o erro caro,
-     * porque o praticante reforça justamente o vício que veio corrigir. Quando a
-     * calibração existir, o valor desce para privilegiar recall.
+     * 0,25 é **valor calibrado** (atividade A.3.3), e não o 0,5 de partida. Sai de
+     * `treinar_multilabel.py` como o maior f2 entre os limiares cuja precisão
+     * supera 1,5× a prevalência do desvio: f2 pesa recall 2× a precisão porque num
+     * app de treino liberar postura ruim é o erro caro — o praticante reforça o
+     * vício que veio corrigir — e o piso de precisão impede que esse peso degenere
+     * em acusar quase todas as poses. O máximo de f1, que não conhece o piso, cai
+     * no mesmo limiar, e ele foi o mesmo nas 5 sementes do estudo de estabilidade.
+     *
+     * No ponto escolhido: precisão 0,383, recall 0,790. Dois de cada cinco avisos
+     * estão errados, o que é ruim, mas a postura ruim que passa sem aviso cai de
+     * 0,578 (só regras) para 0,158 — e até aqui o app não dizia nada sobre este
+     * desvio. Em 0,5 o modelo seria praticamente mudo: as probabilidades não
+     * passam de ~0,45.
+     *
+     * Recalibrar é obrigatório se o `.tflite` dos assets for trocado: a escala de
+     * probabilidade muda de treino para treino, e um limiar afinado em outro
+     * arquivo não vale para o novo.
      */
-    const val SHOULDERS_FORWARD_THRESHOLD = 0.5f
+    const val SHOULDERS_FORWARD_THRESHOLD = 0.25f
 
     /**
      * Veredito final para uma pose.
