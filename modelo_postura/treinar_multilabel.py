@@ -27,7 +27,13 @@ import pandas as pd
 import tensorflow as tf
 from sklearn.linear_model import LogisticRegression
 from sklearn.inspection import permutation_importance
-from sklearn.metrics import f1_score, precision_recall_fscore_support
+from sklearn.metrics import (
+    average_precision_score,
+    f1_score,
+    fbeta_score,
+    precision_recall_fscore_support,
+    roc_auc_score,
+)
 from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -418,29 +424,125 @@ if metricas_regras["f1_macro"] >= max(resultados.values(), key=lambda v: v["f1_m
 # %% ───── 7. solução híbrida: cada desvio com a ferramenta que ganha nele ─────
 
 # A separação tem base mecânica, não só empírica — o que a torna defensável
-# mesmo com poucos participantes:
+# mesmo com o número de participantes que o dataset tem:
 #
 #   OE/OD dependem do ângulo da linha dos ombros no plano da imagem (x,y), onde
 #   o MediaPipe é confiável. Uma medida geométrica fechada e correta não tem
-#   como ser superada por um modelo aprendendo a mesma coisa com 4 pessoas.
+#   como ser superada por um modelo aprendendo a mesma coisa com poucas pessoas.
 #
 #   OF depende do eixo z, que o MediaPipe ESTIMA, com ruído e viés. Limiar fixo
 #   sobre sinal enviesado é exatamente onde aprender compensa.
 IDX = {d: i for i, d in enumerate(DESVIOS)}
 
+# Grade de limiares usada tanto na escolha do candidato quanto na calibração.
+# Começa em 0,05 e não em 0,20: o modelo pode ter todo o sinal concentrado numa
+# faixa baixa de probabilidade, e uma grade que não desce até lá esconderia isso.
+LIMIARES = np.round(np.arange(0.05, 0.95, 0.05), 2)
 
-def f1_do_desvio(prob: np.ndarray, desvio: str, limiar: float = 0.5) -> float:
-    return f1_score(
-        Y[:, IDX[desvio]], (prob[:, IDX[desvio]] > limiar).astype(int), zero_division=0
+# Peso do recall contra a precisão no ponto de operação. β=2 é a forma numérica
+# da assimetria que o projeto já assume em texto: num app de treino, liberar
+# postura ruim é pior que um alarme falso, porque o praticante reforça o vício
+# que veio corrigir. β=1 trataria os dois erros como iguais, o que seria uma
+# escolha — não a ausência de uma.
+BETA = 2.0
+
+
+def desempenho_of(prob: np.ndarray) -> dict:
+    """Mede um candidato em OF sem depender de limiar, e acha o melhor ponto.
+
+    `ap` (precisão média) é o critério de escolha. Ela resume a curva
+    precisão-recall inteira, então compara candidatos pelo quanto ORDENAM bem as
+    poses — não pelo que acertam num corte arbitrário.
+
+    A versão anterior deste script escolhia por f1 com limiar fixo em 0,5, e a
+    própria calibração logo abaixo mostrava que 0,5 é ponto de operação ruim para
+    todos os candidatos. A escolha acabava feita entre três números todos perto de
+    zero, isto é, entre ruídos: num dataset com ~25% de positivos, um modelo pode
+    separar bem as classes e ainda assim não cruzar 0,5 em quase nenhuma amostra,
+    porque a calibração da probabilidade é outro problema, independente da
+    ordenação.
+    """
+    p, alvo = prob[:, IDX["OF"]], Y[:, IDX["OF"]]
+    por_limiar = []
+    for limiar in LIMIARES:
+        pred = (p > limiar).astype(int)
+        prec, rec, f1, _ = precision_recall_fscore_support(
+            alvo, pred, average="binary", zero_division=0
+        )
+        por_limiar.append(
+            {
+                "limiar": float(limiar),
+                "precisao": prec,
+                "recall": rec,
+                "f1": f1,
+                "fbeta": fbeta_score(alvo, pred, beta=BETA, zero_division=0),
+                "pred": pred,
+            }
+        )
+    melhor_f1 = max(por_limiar, key=lambda d: d["f1"])
+    melhor_fbeta = max(por_limiar, key=lambda d: d["fbeta"])
+    return {
+        "ap": average_precision_score(alvo, p),
+        "auc": roc_auc_score(alvo, p),
+        "por_limiar": por_limiar,
+        "melhor_f1": melhor_f1,
+        "melhor_fbeta": melhor_fbeta,
+    }
+
+
+desempenhos = {chave: desempenho_of(prob) for chave, prob in probabilidades.items()}
+
+# Linha de base da precisão média: um classificador que sorteia tem AP igual à
+# prevalência. Sem este número ao lado, um AP de 0,30 parece baixo e pode ser
+# bom, ou parecer razoável e ser pior que sortear.
+prevalencia_of = Y[:, IDX["OF"]].mean()
+
+print("\n" + "=" * 78)
+print("ESCOLHA DO MODELO DE OF — métricas independentes de limiar")
+print("=" * 78)
+print(
+    f"Prevalência de OF: {prevalencia_of:.3f} "
+    f"({int(Y[:, IDX['OF']].sum())} de {len(Y)}). "
+    "É o AP de quem sorteia, e o piso para comparar."
+)
+print(
+    f"\n{'candidato':<34}{'AP':>8}{'AUC':>8}"
+    f"{'melhor f1':>11}{'@lim':>7}{'melhor f' + str(int(BETA)):>11}{'@lim':>7}"
+)
+for chave, d in sorted(desempenhos.items(), key=lambda kv: -kv[1]["ap"]):
+    print(
+        f"{chave:<34}{d['ap']:>8.3f}{d['auc']:>8.3f}"
+        f"{d['melhor_f1']['f1']:>11.3f}{d['melhor_f1']['limiar']:>7.2f}"
+        f"{d['melhor_fbeta']['fbeta']:>11.3f}{d['melhor_fbeta']['limiar']:>7.2f}"
     )
 
+melhor_of = max(desempenhos, key=lambda k: desempenhos[k]["ap"])
+escolhido = desempenhos[melhor_of]
+print(f"\nModelo escolhido para OF (maior AP): {melhor_of}")
+if escolhido["ap"] <= prevalencia_of:
+    print(
+        "\n⚠  O AP do escolhido NÃO supera a prevalência: ele não ordena as poses\n"
+        "   melhor que o acaso. Nenhum limiar conserta isso, e embarcar o modelo\n"
+        "   não se justifica — o caminho é ampliar a coleta."
+    )
 
-melhor_of = max(probabilidades, key=lambda k: f1_do_desvio(probabilidades[k], "OF"))
-print(f"\nModelo escolhido para OF: {melhor_of}")
+# Ponto de operação: o limiar que maximiza F-beta, e não 0,5 por omissão. O valor
+# tem de ser copiado para SHOULDERS_FORWARD_THRESHOLD em PostureAnalyzer.kt.
+LIMIAR_OF = escolhido["melhor_fbeta"]["limiar"]
+print(
+    f"\nPonto de operação sugerido: limiar {LIMIAR_OF:.2f} "
+    f"(máximo de f{int(BETA)}, que pesa recall {int(BETA)}× a precisão)."
+    f"\n  precisão {escolhido['melhor_fbeta']['precisao']:.3f}"
+    f"  recall {escolhido['melhor_fbeta']['recall']:.3f}"
+    f"  f1 {escolhido['melhor_fbeta']['f1']:.3f}"
+)
+print(f"  → copie este valor para SHOULDERS_FORWARD_THRESHOLD em PostureAnalyzer.kt")
 
 Y_hibrido = Y_regras.copy()
-Y_hibrido[:, IDX["OF"]] = (probabilidades[melhor_of][:, IDX["OF"]] > 0.5).astype(int)
-metricas_hibrido = avaliar(Y, Y_hibrido, "HÍBRIDO — regras em OE/OD, modelo em OF")
+Y_hibrido[:, IDX["OF"]] = escolhido["melhor_fbeta"]["pred"]
+metricas_hibrido = avaliar(
+    Y, Y_hibrido, f"HÍBRIDO — regras em OE/OD, modelo em OF (limiar {LIMIAR_OF:.2f})"
+)
 
 print(
     f"\nf1 macro:  híbrido {metricas_hibrido['f1_macro']:.3f}  |  "
@@ -448,33 +550,43 @@ print(
     f"melhor modelo sozinho {max(r['f1_macro'] for r in resultados.values()):.3f}"
 )
 print(
-    "\n⚠  A escolha por desvio olhou as mesmas dobras que a medem, então há viés de\n"
-    "   seleção. O que sustenta o híbrido é o argumento mecânico acima; os números\n"
-    "   confirmam, não provam. Com mais participantes isso se resolve."
+    "\n⚠  A escolha do candidato e a do limiar olharam as mesmas dobras que os\n"
+    "   medem, então há viés de seleção nos dois. O que sustenta o híbrido é o\n"
+    "   argumento mecânico acima; os números confirmam, não provam. Com mais\n"
+    "   participantes — e com o campo `|p<NN>` preenchido — isso se resolve."
 )
 
 # %% ────────── 8. calibração do limiar do OF (atividade A.3.3) ──────────
 
-# Onde se decide o equilíbrio entre alarme falso e postura ruim liberada. Para
-# um app de treino, liberar postura ruim é o erro caro: o usuário reforça o
-# vício que veio corrigir.
-prob_of = probabilidades[melhor_of][:, IDX["OF"]]
-alvo_of = Y[:, IDX["OF"]]
+# Onde se decide o equilíbrio entre alarme falso e postura ruim liberada. A tabela
+# sai para TODOS os candidatos, não só para o escolhido: é ela que mostra se a
+# escolha por AP foi confortável ou apertada, e quanto se perderia com o segundo
+# colocado. Com só a tabela do vencedor, essa pergunta não tem resposta.
 ruim_real = Y.any(axis=1)
+alvo_of = Y[:, IDX["OF"]]
 
-print("\n" + "=" * 78)
-print(f"CALIBRAÇÃO DO LIMIAR DE OF — {melhor_of}")
-print("=" * 78)
-print(f"{'limiar':>8}{'precisão':>10}{'recall':>10}{'f1':>8}{'ruim liberada':>16}")
-for limiar in np.arange(0.20, 0.80, 0.05):
-    pred_of = (prob_of > limiar).astype(int)
-    p, r, f, _ = precision_recall_fscore_support(
-        alvo_of, pred_of, average="binary", zero_division=0
-    )
-    hib = Y_regras.copy()
-    hib[:, IDX["OF"]] = pred_of
-    liberada = (ruim_real & ~hib.any(axis=1)).sum() / max(ruim_real.sum(), 1)
-    print(f"{limiar:>8.2f}{p:>10.3f}{r:>10.3f}{f:>8.3f}{liberada:>16.3f}")
+for chave, d in sorted(desempenhos.items(), key=lambda kv: -kv[1]["ap"]):
+    marca = "  ← ESCOLHIDO" if chave == melhor_of else ""
+    print("\n" + "=" * 78)
+    print(f"CALIBRAÇÃO DO LIMIAR DE OF — {chave}{marca}")
+    print("=" * 78)
+    print(f"{'limiar':>8}{'precisão':>10}{'recall':>10}{'f1':>8}{'f' + str(int(BETA)):>8}{'ruim liberada':>16}")
+    for linha in d["por_limiar"]:
+        hib = Y_regras.copy()
+        hib[:, IDX["OF"]] = linha["pred"]
+        liberada = (ruim_real & ~hib.any(axis=1)).sum() / max(ruim_real.sum(), 1)
+        destaque = "  ←" if linha["limiar"] == d["melhor_fbeta"]["limiar"] else ""
+        print(
+            f"{linha['limiar']:>8.2f}{linha['precisao']:>10.3f}{linha['recall']:>10.3f}"
+            f"{linha['f1']:>8.3f}{linha['fbeta']:>8.3f}{liberada:>16.3f}{destaque}"
+        )
+
+# A fração de postura ruim liberada mede o híbrido inteiro, não só OF: uma captura
+# de OE que as regras pegam não conta como liberada, mesmo que o modelo erre OF.
+print(
+    f"\nReferência: só com as regras, a postura ruim liberada é "
+    f"{(ruim_real & ~Y_regras.any(axis=1)).sum() / max(ruim_real.sum(), 1):.3f}."
+)
 
 # %% ────────────────── 9. modelo final e exportação TFLite ──────────────────
 
@@ -549,9 +661,9 @@ Para embarcar
 
 · A normalização está dentro do grafo: passe as features cruas, sem escalar.
 
-· O limiar de 0,5 é um ponto de partida. Calibrá-lo por desvio é a atividade
-  A.3.3 do cronograma, e é onde se decide o equilíbrio entre alarme falso e
-  postura ruim liberada — para um app de treino, liberar postura ruim é o erro
-  mais caro.
+· LIMIAR DE OF: use {LIMIAR_OF:.2f}, e não 0,5. É o máximo de f{int(BETA)} na
+  calibração da seção 8 (atividade A.3.3), que pesa recall {int(BETA)}× a
+  precisão porque, num app de treino, liberar postura ruim é o erro mais caro.
+  Em Kotlin: SHOULDERS_FORWARD_THRESHOLD, em PostureAnalyzer.kt.
 """
 )
