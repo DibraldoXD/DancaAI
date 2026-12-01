@@ -4,3 +4,7 @@
 *.csv
 *.tflite
 saved_model/
+
+# Logs de execucao do treino: artefatos de rodada, e carregam metricas e nomes
+# de snapshot que nao precisam de historico. Mesma politica de training/*/*.log.
+*.log

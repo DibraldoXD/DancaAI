@@ -18,12 +18,20 @@ Dependências: pandas, numpy, scikit-learn, tensorflow (todas já no Colab).
 # %% ────────────────────────────── imports ──────────────────────────────
 
 import hashlib
+import os
 import sys
 import tempfile
 from datetime import datetime
 
 import numpy as np
 import pandas as pd
+
+# Antes de importar o TensorFlow, e não depois: o oneDNN reordena as reduções em
+# ponto flutuante entre execuções, e a variável só é lida na importação. Foi essa
+# reordenação que fez duas rodadas deste script, com semente idêntica e o mesmo
+# snapshot, discordarem o bastante para inverter a ordem dos candidatos.
+os.environ["TF_ENABLE_ONEDNN_OPTS"] = "0"
+
 import tensorflow as tf
 from sklearn.linear_model import LogisticRegression
 from sklearn.inspection import permutation_importance
@@ -41,8 +49,40 @@ from sklearn.preprocessing import StandardScaler
 import features_postura
 
 RANDOM_STATE = 42
-np.random.seed(RANDOM_STATE)
-tf.random.set_seed(RANDOM_STATE)
+
+# Sementes do estudo de estabilidade. Duas execuções deste script, com a mesma
+# semente e o mesmo snapshot, deram AP 0,456 e 0,439 ao mesmo candidato — e a
+# ordem entre os dois conjuntos de features se inverteu entre elas. Diferença
+# entre candidatos da mesma ordem da diferença entre execuções não é resultado, é
+# ruído; escolher por uma execução só seria escolher por sorteio. Daí medir cada
+# candidato em várias sementes e comparar médias, com o espalhamento ao lado para
+# dizer se a diferença cabe dentro dele.
+SEMENTES = (42, 7, 123, 2024, 31)
+
+# A semente que treina o modelo exportado. O limiar embarcado sai das
+# probabilidades DELA, e não de uma média: a escala de probabilidade muda de
+# semente para semente — num candidato as probabilidades colapsaram acima de 0,30
+# numa execução e de 0,35 na outra — então um limiar afinado na média não valeria
+# para o arquivo .tflite que vai no app.
+SEMENTE_PRINCIPAL = SEMENTES[0]
+
+
+def semear(semente: int) -> None:
+    """Fixa as fontes de aleatoriedade antes de treinar um candidato."""
+    np.random.seed(semente)
+    tf.keras.utils.set_random_seed(semente)
+
+
+semear(RANDOM_STATE)
+
+# Semente fixa não basta para reproduzir: com as somas trocando de ordem, a mesma
+# semente devolvia números diferentes. Junto com TF_ENABLE_ONEDNN_OPTS=0 acima,
+# isto torna a execução repetível — sem o que nenhum número do relatório pode ser
+# conferido depois.
+try:
+    tf.config.experimental.enable_op_determinism()
+except Exception as erro:  # versão de TF sem suporte
+    print(f"Aviso: determinismo de operação indisponível ({erro}).")
 
 # Saída em UTF-8 mesmo com a saída redirecionada. No Windows, `python x.py > log`
 # usa cp1252, e o primeiro "⚠" ou "·" derruba o script com UnicodeEncodeError —
@@ -341,7 +381,9 @@ def construir_modelo(n_features: int, X_ajuste: np.ndarray, arquitetura: str) ->
     return modelo
 
 
-def treinar(modelo: tf.keras.Model, X: np.ndarray, Y_alvo: np.ndarray) -> None:
+def treinar(
+    modelo: tf.keras.Model, X: np.ndarray, Y_alvo: np.ndarray, semente: int = RANDOM_STATE
+) -> None:
     """Treina embaralhando antes da validação interna.
 
     O `validation_split` do Keras separa os ÚLTIMOS exemplos na ordem recebida,
@@ -349,7 +391,7 @@ def treinar(modelo: tf.keras.Model, X: np.ndarray, Y_alvo: np.ndarray) -> None:
     feita em blocos por desvio, a validação cairia quase toda sobre um único
     rótulo e o early stopping pararia o treino num ponto arbitrário.
     """
-    ordem = np.random.RandomState(RANDOM_STATE).permutation(len(X))
+    ordem = np.random.RandomState(semente).permutation(len(X))
     modelo.fit(
         X[ordem],
         Y_alvo[ordem],
@@ -383,19 +425,38 @@ def avaliar(Y_real: np.ndarray, Y_pred: np.ndarray, titulo: str) -> dict:
     return {"f1_macro": f1_score(Y_real, Y_pred, average="macro", zero_division=0)}
 
 
+def probabilidades_fora_da_dobra(
+    Xv: np.ndarray, arquitetura: str, semente: int
+) -> np.ndarray:
+    """Probabilidade de cada captura, sempre vinda de um modelo que não a viu."""
+    semear(semente)
+    Y_prob = np.zeros(Y.shape, dtype=float)
+    for tr, te in cv.split(Xv, Y[:, 0], grupos):
+        modelo = construir_modelo(Xv.shape[1], Xv[tr], arquitetura)
+        treinar(modelo, Xv[tr], Y[tr], semente)
+        Y_prob[te] = modelo.predict(Xv[te], verbose=0)
+    return Y_prob
+
+
+# Cada candidato roda a validação cruzada inteira em cada semente. É o custo do
+# estudo de estabilidade: multiplica o tempo pelo número de sementes, e é o que
+# permite dizer se a diferença entre candidatos existe fora do ruído de treino.
 resultados = {}
 probabilidades = {}
+probabilidades_por_semente = {semente: {} for semente in SEMENTES}
 for arquitetura in ("linear", "mlp"):
     for nome_conjunto, X in CONJUNTOS.items():
         Xv = X.to_numpy(dtype="float32")
-        Y_prob = np.zeros(Y.shape, dtype=float)
-        for tr, te in cv.split(Xv, Y[:, 0], grupos):
-            modelo = construir_modelo(Xv.shape[1], Xv[tr], arquitetura)
-            treinar(modelo, Xv[tr], Y[tr])
-            Y_prob[te] = modelo.predict(Xv[te], verbose=0)
         chave = f"{arquitetura} · {nome_conjunto}"
-        probabilidades[chave] = Y_prob
-        resultados[chave] = avaliar(Y, (Y_prob > 0.5).astype(int), f"Modelo {chave}")
+        for semente in SEMENTES:
+            probabilidades_por_semente[semente][chave] = probabilidades_fora_da_dobra(
+                Xv, arquitetura, semente
+            )
+        # As seções seguintes relatam a semente principal, que é a que exporta.
+        probabilidades[chave] = probabilidades_por_semente[SEMENTE_PRINCIPAL][chave]
+        resultados[chave] = avaliar(
+            Y, (probabilidades[chave] > 0.5).astype(int), f"Modelo {chave}"
+        )
 
 metricas_regras = avaliar(
     Y, Y_regras, "Regras geométricas do app (PostureValidator), comparação justa"
@@ -446,13 +507,39 @@ LIMIARES = np.round(np.arange(0.05, 0.95, 0.05), 2)
 # escolha — não a ausência de uma.
 BETA = 2.0
 
+# Piso de precisão do ponto de operação, ancorado na prevalência. Sem piso,
+# maximizar F-beta degenera: o limiar ótimo cai onde a precisão iguala a
+# prevalência, isto é, onde o modelo acusa quase todas as poses — recall alto
+# porque quase nada é negado, e aviso que não carrega informação.
+#
+# O piso tem de excluir essa região, e só ela. Exigir 1,5× a prevalência afirma
+# algo sobre informação: o aviso precisa ser pelo menos 50% melhor que sortear.
+# Um valor absoluto como 0,40 diria isso por acidente neste dataset, diria coisa
+# diferente no próximo, e aqui descartava um ponto de operação melhor em recall,
+# em f1 e em postura ruim liberada por 0,017 de precisão.
+PISO_MULTIPLICADOR = 1.5
+
+# A prevalência é também a linha de base da precisão média: um classificador que
+# sorteia tem AP igual a ela. Sem este número ao lado, um AP de 0,30 parece baixo
+# e pode ser bom, ou parecer razoável e ser pior que sortear.
+prevalencia_of = Y[:, IDX["OF"]].mean()
+PISO_PRECISAO = PISO_MULTIPLICADOR * prevalencia_of
+
 
 def desempenho_of(prob: np.ndarray) -> dict:
-    """Mede um candidato em OF sem depender de limiar, e acha o melhor ponto.
+    """Mede um candidato em OF e acha seu ponto de operação.
 
-    `ap` (precisão média) é o critério de escolha. Ela resume a curva
-    precisão-recall inteira, então compara candidatos pelo quanto ORDENAM bem as
-    poses — não pelo que acertam num corte arbitrário.
+    O critério de escolha é o ponto de operação em si: o maior F-beta atingível
+    sem violar PISO_PRECISAO. É ele que o aparelho vai experimentar, então
+    comparar candidatos por ele compara o que decide a experiência de uso, e não
+    um resumo que o app nunca vê.
+
+    `ap` (precisão média) e `auc` ficam ao lado como diagnóstico independente de
+    limiar: medem o quanto o candidato ORDENA bem as poses. Servem de porta de
+    sanidade — AP abaixo da prevalência é ordenação pior que o acaso, e aí nenhum
+    limiar salva — e de alerta quando discordam da escolha. Ordenar bem em média
+    e ter bom ponto de operação são propriedades distintas: um candidato pode
+    ganhar na primeira e perder na segunda, e é a segunda que embarca.
 
     A versão anterior deste script escolhia por f1 com limiar fixo em 0,5, e a
     própria calibração logo abaixo mostrava que 0,5 é ponto de operação ruim para
@@ -481,24 +568,45 @@ def desempenho_of(prob: np.ndarray) -> dict:
         )
     melhor_f1 = max(por_limiar, key=lambda d: d["f1"])
     melhor_fbeta = max(por_limiar, key=lambda d: d["fbeta"])
+    # O ponto de operação: entre os limiares que respeitam o piso de precisão, o
+    # que maximiza F-beta. Fica vazio quando o candidato nunca alcança o piso, e
+    # isso é informação — não um caso a contornar com um limiar qualquer.
+    acima_do_piso = [d for d in por_limiar if d["precisao"] >= PISO_PRECISAO]
+    melhor_com_piso = (
+        max(acima_do_piso, key=lambda d: d["fbeta"]) if acima_do_piso else None
+    )
     return {
         "ap": average_precision_score(alvo, p),
         "auc": roc_auc_score(alvo, p),
         "por_limiar": por_limiar,
         "melhor_f1": melhor_f1,
         "melhor_fbeta": melhor_fbeta,
+        "melhor_com_piso": melhor_com_piso,
     }
 
 
-desempenhos = {chave: desempenho_of(prob) for chave, prob in probabilidades.items()}
+desempenhos_por_semente = {
+    semente: {chave: desempenho_of(prob) for chave, prob in probs.items()}
+    for semente, probs in probabilidades_por_semente.items()
+}
+desempenhos = desempenhos_por_semente[SEMENTE_PRINCIPAL]
 
-# Linha de base da precisão média: um classificador que sorteia tem AP igual à
-# prevalência. Sem este número ao lado, um AP de 0,30 parece baixo e pode ser
-# bom, ou parecer razoável e ser pior que sortear.
-prevalencia_of = Y[:, IDX["OF"]].mean()
+def nota_candidato(d: dict) -> float:
+    """F-beta do ponto de operação viável; -1 para quem não alcança o piso.
+
+    O -1 serve para ordenar: qualquer candidato viável tem de ganhar de um que
+    não é, mesmo que o viável tenha F-beta baixo.
+    """
+    return d["melhor_com_piso"]["fbeta"] if d["melhor_com_piso"] else -1.0
+
+
+def nota_comparavel(d: dict) -> float:
+    """Igual, mas zero para o inviável — para subtrair, o -1 inventaria distância."""
+    return d["melhor_com_piso"]["fbeta"] if d["melhor_com_piso"] else 0.0
+
 
 print("\n" + "=" * 78)
-print("ESCOLHA DO MODELO DE OF — métricas independentes de limiar")
+print("ESCOLHA DO MODELO DE OF")
 print("=" * 78)
 print(
     f"Prevalência de OF: {prevalencia_of:.3f} "
@@ -506,19 +614,153 @@ print(
     "É o AP de quem sorteia, e o piso para comparar."
 )
 print(
-    f"\n{'candidato':<34}{'AP':>8}{'AUC':>8}"
-    f"{'melhor f1':>11}{'@lim':>7}{'melhor f' + str(int(BETA)):>11}{'@lim':>7}"
+    f"Piso de precisão exigido do ponto de operação: {PISO_PRECISAO:.3f} "
+    f"({PISO_MULTIPLICADOR:g}× a prevalência) — abaixo dele o aviso carrega pouco\n"
+    "  mais informação que um sorteio."
 )
-for chave, d in sorted(desempenhos.items(), key=lambda kv: -kv[1]["ap"]):
+print(
+    f"\n{'candidato':<34}{'AP':>8}{'AUC':>8}"
+    f"{'melhor f1':>11}{'@lim':>7}"
+    f"{'f' + str(int(BETA)) + ' c/ piso':>12}{'@lim':>7}"
+)
+for chave, d in sorted(desempenhos.items(), key=lambda kv: -nota_candidato(kv[1])):
+    viavel = d["melhor_com_piso"]
+    coluna = (
+        f"{viavel['fbeta']:>12.3f}{viavel['limiar']:>7.2f}"
+        if viavel
+        else f"{'—':>12}{'—':>7}"
+    )
     print(
         f"{chave:<34}{d['ap']:>8.3f}{d['auc']:>8.3f}"
         f"{d['melhor_f1']['f1']:>11.3f}{d['melhor_f1']['limiar']:>7.2f}"
-        f"{d['melhor_fbeta']['fbeta']:>11.3f}{d['melhor_fbeta']['limiar']:>7.2f}"
+        f"{coluna}"
     )
 
-melhor_of = max(desempenhos, key=lambda k: desempenhos[k]["ap"])
-escolhido = desempenhos[melhor_of]
-print(f"\nModelo escolhido para OF (maior AP): {melhor_of}")
+
+def resumo_sementes(chave: str) -> dict:
+    """Média e espalhamento de um candidato ao longo das sementes."""
+    por_semente = [desempenhos_por_semente[s][chave] for s in SEMENTES]
+    notas = np.array([nota_candidato(d) for d in por_semente])
+    aps = np.array([d["ap"] for d in por_semente])
+    pontos = [d["melhor_com_piso"] for d in por_semente if d["melhor_com_piso"]]
+    return {
+        "nota_media": float(notas.mean()),
+        "nota_desvio": float(notas.std()),
+        "ap_media": float(aps.mean()),
+        "ap_desvio": float(aps.std()),
+        "f1_media": float(np.mean([d["melhor_f1"]["f1"] for d in por_semente])),
+        "sementes_viaveis": len(pontos),
+        "limiares": sorted({p["limiar"] for p in pontos}),
+    }
+
+
+estabilidade = {chave: resumo_sementes(chave) for chave in desempenhos}
+vencedor_por_semente = [
+    max(
+        desempenhos_por_semente[s],
+        key=lambda k: nota_candidato(desempenhos_por_semente[s][k]),
+    )
+    for s in SEMENTES
+]
+
+print("\n" + "=" * 78)
+print(f"ESTABILIDADE AO LONGO DE {len(SEMENTES)} SEMENTES")
+print("=" * 78)
+print(
+    "A tabela acima é de uma execução só, e uma execução só não distingue\n"
+    "candidato de sorteio. Abaixo, média ± desvio ao longo das sementes, e em\n"
+    "quantas delas cada candidato venceu pelo critério de escolha."
+)
+print(
+    f"\n{'candidato':<34}{'AP':>16}{'f' + str(int(BETA)) + ' c/ piso':>18}"
+    f"{'venceu':>8}{'limiares':>16}"
+)
+for chave, e in sorted(estabilidade.items(), key=lambda kv: -kv[1]["nota_media"]):
+    ap_txt = f"{e['ap_media']:.3f} ± {e['ap_desvio']:.3f}"
+    nota_txt = (
+        f"{e['nota_media']:.3f} ± {e['nota_desvio']:.3f}"
+        if e["sementes_viaveis"]
+        else "nunca viável"
+    )
+    venceu = f"{vencedor_por_semente.count(chave)}/{len(SEMENTES)}"
+    limiares_txt = ", ".join(f"{v:.2f}" for v in e["limiares"]) or "—"
+    print(f"{chave:<34}{ap_txt:>16}{nota_txt:>18}{venceu:>8}{limiares_txt:>16}")
+
+ordenados = sorted(estabilidade.items(), key=lambda kv: -kv[1]["nota_media"])
+melhor_of, resumo_melhor = ordenados[0]
+
+if resumo_melhor["sementes_viaveis"] == 0:
+    # Nenhum candidato alcança o piso em semente alguma: o fato é que não há
+    # ponto de operação aceitável, e um limiar escolhido a despeito disso só
+    # mascararia a conclusão.
+    melhor_of = max(estabilidade, key=lambda k: estabilidade[k]["f1_media"])
+    escolhido = desempenhos[melhor_of]
+    operacao = escolhido["melhor_f1"]
+    print(
+        f"\n⚠  NENHUM candidato alcança precisão {PISO_PRECISAO:.2f} em limiar\n"
+        "   algum, em semente alguma. Embarcar assim significa que a maioria dos\n"
+        "   avisos de ombros à frente estaria errada, e o praticante aprende a\n"
+        "   ignorar o retorno. O escolhido abaixo é o de maior f1 médio, para\n"
+        "   registro: a decisão honesta é ampliar a coleta antes de embarcar."
+    )
+    print(f"\nModelo escolhido para OF (maior f1 médio, piso não atingido): {melhor_of}")
+else:
+    escolhido = desempenhos[melhor_of]
+    operacao = escolhido["melhor_com_piso"] or escolhido["melhor_f1"]
+    print(
+        f"\nModelo escolhido para OF: {melhor_of}"
+        f"\n  critério: maior f{int(BETA)} MÉDIO entre os limiares com precisão ≥ "
+        f"{PISO_PRECISAO:.2f}."
+    )
+    if escolhido["melhor_com_piso"] is None:
+        print(
+            f"\n⚠  Na semente que exporta ({SEMENTE_PRINCIPAL}) este candidato não\n"
+            f"   alcança o piso de {PISO_PRECISAO:.2f} em limiar algum, embora\n"
+            "   alcance na média. O limiar abaixo é o de maior f1 dessa semente e\n"
+            "   NÃO respeita o piso — não embarque sem rever."
+        )
+
+# Duas conferências de robustez: a diferença contra o segundo colocado tem de
+# ser maior que o espalhamento DELA, e o vencedor tem de ser o mesmo em todas as
+# sementes. Falhando qualquer uma, a escolha é indistinguível de sorteio — e
+# dizer isso vale mais que anunciar um vencedor que a próxima execução derruba.
+#
+# A diferença é emparelhada porque os candidatos rodaram nas MESMAS sementes.
+# Comparar a média de um com o desvio do outro puniria um candidato estável pela
+# instabilidade do rival, que é exatamente o contrário do que se quer medir.
+if len(ordenados) > 1:
+    segundo = ordenados[1][0]
+    diferencas = np.array(
+        [
+            nota_comparavel(desempenhos_por_semente[s][melhor_of])
+            - nota_comparavel(desempenhos_por_semente[s][segundo])
+            for s in SEMENTES
+        ]
+    )
+    desvio_diferenca = float(diferencas.std(ddof=1))
+    print(
+        f"\n  diferença emparelhada contra {segundo}:"
+        f"\n    {diferencas.mean():+.3f} ± {desvio_diferenca:.3f}"
+        f"  (positiva em {int((diferencas > 0).sum())} de {len(SEMENTES)} sementes)"
+    )
+    if diferencas.mean() <= desvio_diferenca:
+        print(
+            "\n⚠  A DIFERENÇA CABE DENTRO DO PRÓPRIO ESPALHAMENTO. Este dataset não\n"
+            f"   distingue {melhor_of}\n"
+            f"   de {segundo}: trocar a semente pode inverter\n"
+            "   a ordem. Embarcar o primeiro segue defensável como decisão de\n"
+            "   engenharia — vence na maioria das sementes e varia menos — mas o\n"
+            "   texto NÃO pode afirmar que um conjunto de features é melhor que o\n"
+            "   outro."
+        )
+
+if len(set(vencedor_por_semente)) > 1:
+    print(
+        "\n⚠  O vencedor MUDOU entre sementes: "
+        + ", ".join(sorted(set(vencedor_por_semente)))
+        + "\n   É a confirmação direta do aviso acima."
+    )
+
 if escolhido["ap"] <= prevalencia_of:
     print(
         "\n⚠  O AP do escolhido NÃO supera a prevalência: ele não ordena as poses\n"
@@ -526,20 +768,44 @@ if escolhido["ap"] <= prevalencia_of:
         "   não se justifica — o caminho é ampliar a coleta."
     )
 
-# Ponto de operação: o limiar que maximiza F-beta, e não 0,5 por omissão. O valor
-# tem de ser copiado para SHOULDERS_FORWARD_THRESHOLD em PostureAnalyzer.kt.
-LIMIAR_OF = escolhido["melhor_fbeta"]["limiar"]
+# Quando o candidato de maior AP médio não é o escolhido, o leitor tem de saber:
+# duas métricas defensáveis apontando para lados diferentes é um fato do
+# resultado, e esconder isso faria o critério parecer mais decisivo do que é.
+lider_ap = max(estabilidade, key=lambda k: estabilidade[k]["ap_media"])
+if lider_ap != melhor_of:
+    print(
+        f"\n⚠  O maior AP médio é de {lider_ap} "
+        f"({estabilidade[lider_ap]['ap_media']:.3f} contra "
+        f"{resumo_melhor['ap_media']:.3f}),\n"
+        "   mas ele perde no ponto de operação viável, que é o que embarca."
+    )
+
+# O limiar tem de ser copiado para SHOULDERS_FORWARD_THRESHOLD em
+# PostureAnalyzer.kt — é lá que ele vira comportamento do app.
+LIMIAR_OF = operacao["limiar"]
 print(
-    f"\nPonto de operação sugerido: limiar {LIMIAR_OF:.2f} "
-    f"(máximo de f{int(BETA)}, que pesa recall {int(BETA)}× a precisão)."
-    f"\n  precisão {escolhido['melhor_fbeta']['precisao']:.3f}"
-    f"  recall {escolhido['melhor_fbeta']['recall']:.3f}"
-    f"  f1 {escolhido['melhor_fbeta']['f1']:.3f}"
+    f"\nPonto de operação: limiar {LIMIAR_OF:.2f}"
+    f"\n  precisão {operacao['precisao']:.3f}"
+    f"  recall {operacao['recall']:.3f}"
+    f"  f1 {operacao['f1']:.3f}"
+    f"  f{int(BETA)} {operacao['fbeta']:.3f}"
 )
+if LIMIAR_OF == escolhido["melhor_f1"]["limiar"]:
+    print(
+        "  O máximo de f1, que não conhece o piso de precisão, cai no mesmo\n"
+        "  limiar: duas regras independentes concordando no mesmo ponto."
+    )
+limiares_do_escolhido = resumo_melhor["limiares"]
+if len(limiares_do_escolhido) > 1:
+    print(
+        "  Entre as sementes, o ponto de operação deste candidato variou em "
+        + ", ".join(f"{v:.2f}" for v in limiares_do_escolhido)
+        + ":\n  o limiar embarcado é o da semente que exporta, não um valor estável."
+    )
 print(f"  → copie este valor para SHOULDERS_FORWARD_THRESHOLD em PostureAnalyzer.kt")
 
 Y_hibrido = Y_regras.copy()
-Y_hibrido[:, IDX["OF"]] = escolhido["melhor_fbeta"]["pred"]
+Y_hibrido[:, IDX["OF"]] = operacao["pred"]
 metricas_hibrido = avaliar(
     Y, Y_hibrido, f"HÍBRIDO — regras em OE/OD, modelo em OF (limiar {LIMIAR_OF:.2f})"
 )
@@ -560,8 +826,9 @@ print(
 
 # Onde se decide o equilíbrio entre alarme falso e postura ruim liberada. A tabela
 # sai para TODOS os candidatos, não só para o escolhido: é ela que mostra se a
-# escolha por AP foi confortável ou apertada, e quanto se perderia com o segundo
-# colocado. Com só a tabela do vencedor, essa pergunta não tem resposta.
+# escolha foi confortável ou apertada, e quanto se perderia com o segundo
+# colocado. Com só a tabela do vencedor, essa pergunta não tem resposta. A seta
+# marca o ponto de operação de cada candidato, pelo mesmo critério da escolha.
 ruim_real = Y.any(axis=1)
 alvo_of = Y[:, IDX["OF"]]
 
@@ -570,12 +837,13 @@ for chave, d in sorted(desempenhos.items(), key=lambda kv: -kv[1]["ap"]):
     print("\n" + "=" * 78)
     print(f"CALIBRAÇÃO DO LIMIAR DE OF — {chave}{marca}")
     print("=" * 78)
+    ponto_do_candidato = d["melhor_com_piso"] or d["melhor_f1"]
     print(f"{'limiar':>8}{'precisão':>10}{'recall':>10}{'f1':>8}{'f' + str(int(BETA)):>8}{'ruim liberada':>16}")
     for linha in d["por_limiar"]:
         hib = Y_regras.copy()
         hib[:, IDX["OF"]] = linha["pred"]
         liberada = (ruim_real & ~hib.any(axis=1)).sum() / max(ruim_real.sum(), 1)
-        destaque = "  ←" if linha["limiar"] == d["melhor_fbeta"]["limiar"] else ""
+        destaque = "  ←" if linha["limiar"] == ponto_do_candidato["limiar"] else ""
         print(
             f"{linha['limiar']:>8.2f}{linha['precisao']:>10.3f}{linha['recall']:>10.3f}"
             f"{linha['f1']:>8.3f}{linha['fbeta']:>8.3f}{liberada:>16.3f}{destaque}"
@@ -661,9 +929,11 @@ Para embarcar
 
 · A normalização está dentro do grafo: passe as features cruas, sem escalar.
 
-· LIMIAR DE OF: use {LIMIAR_OF:.2f}, e não 0,5. É o máximo de f{int(BETA)} na
-  calibração da seção 8 (atividade A.3.3), que pesa recall {int(BETA)}× a
-  precisão porque, num app de treino, liberar postura ruim é o erro mais caro.
+· LIMIAR DE OF: use {LIMIAR_OF:.2f}, e não 0,5. É o maior f{int(BETA)} da
+  calibração da seção 8 (atividade A.3.3) entre os limiares com precisão ≥
+  {PISO_PRECISAO:.2f}. F{int(BETA)} pesa recall {int(BETA)}× a precisão porque
+  liberar postura ruim é o erro mais caro num app de treino; o piso impede que
+  esse peso degenere em acusar quase todas as poses.
   Em Kotlin: SHOULDERS_FORWARD_THRESHOLD, em PostureAnalyzer.kt.
 """
 )
