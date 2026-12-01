@@ -18,6 +18,7 @@ Dependências: pandas, numpy, scikit-learn, tensorflow (todas já no Colab).
 # %% ────────────────────────────── imports ──────────────────────────────
 
 import hashlib
+import sys
 import tempfile
 from datetime import datetime
 
@@ -36,6 +37,15 @@ import features_postura
 RANDOM_STATE = 42
 np.random.seed(RANDOM_STATE)
 tf.random.set_seed(RANDOM_STATE)
+
+# Saída em UTF-8 mesmo com a saída redirecionada. No Windows, `python x.py > log`
+# usa cp1252, e o primeiro "⚠" ou "·" derruba o script com UnicodeEncodeError —
+# alguns deles só são impressos DEPOIS do treino, então a perda seria do trabalho
+# inteiro. `errors="replace"` é a rede de segurança para qualquer console exótico:
+# um caractere torto no relatório é melhor que um treino perdido.
+for _fluxo in (sys.stdout, sys.stderr):
+    if hasattr(_fluxo, "reconfigure"):
+        _fluxo.reconfigure(encoding="utf-8", errors="replace")
 
 # %% ─────────────────────── 1. carregar e congelar ───────────────────────
 

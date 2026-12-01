@@ -25,6 +25,7 @@ training/movement_classifier/models/*
 !training/movement_classifier/models/.gitkeep
 # Ambientes virtuais e logs de execucao dos modulos de treino
 training/*/.venv/
+modelo_postura/.venv/
 training/*/*.log
 __pycache__/
 *.pyc
@@ -38,6 +39,12 @@ __pycache__/
 # O pose_landmarker_lite.task do MediaPipe CONTINUA versionado: e modelo
 # pre-treinado do Google, nao derivado de ninguem daqui.
 app/src/main/assets/movement_classifier.tflite
+
+# Modelo de postura: mesmo motivo. Exportado por
+# modelo_postura/treinar_multilabel.py e copiado para ca por quem compila.
+# Sem ele o app nao da retorno de ombros a frente — os outros desvios seguem
+# vindo das regras do PostureValidator.
+app/src/main/assets/postura.tflite
 
 # Fixture do teste instrumentado de execucao de movimentos: trajetorias de pontos
 # corporais de participantes. Mesmo motivo do .tflite acima — repositorio publico.
