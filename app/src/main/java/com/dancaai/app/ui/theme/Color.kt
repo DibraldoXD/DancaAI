@@ -35,13 +35,3 @@ val Warn = Color(0xFFFBBF24)
 val WarnDim = Color(0x24FBBF24)
 val Bad = Color(0xFFF87171)
 val BadDim = Color(0x24F87171)
-
-/**
- * Cor de um score (Postura/Ritmo) pela lógica do design:
- * <50 = vermelho · 50–75 = âmbar · >75 = verde.
- */
-fun scoreColor(value: Int): Color = when {
-    value >= 75 -> Good
-    value >= 50 -> Warn
-    else -> Bad
-}

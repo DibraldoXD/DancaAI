@@ -132,8 +132,11 @@ fun HistoryBars(heights: List<Int>, modifier: Modifier = Modifier) {
 }
 
 /**
- * Score circular grande (tela de Resultado): anel de progresso colorido
- * por threshold + número central.
+ * Índice circular grande (tela de Resultado): anel de progresso + número central.
+ *
+ * O anel usa a cor de destaque do tema, e não um limiar de cor: o índice é
+ * proporção medida reescalada, e julgá-lo por faixa exigiria a ponderação que
+ * ainda será calibrada com praticantes.
  */
 @Composable
 fun CircleScore(
@@ -143,7 +146,7 @@ fun CircleScore(
     content: @Composable () -> Unit,
 ) {
     val track = DcaTheme.colors.surface2
-    val ring = com.dancaai.app.ui.theme.scoreColor(value)
+    val ring = DcaTheme.colors.accent
     var play by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { play = true }
     val sweep by animateFloatAsState(

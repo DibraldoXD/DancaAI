@@ -188,8 +188,9 @@ fun EmptyMetricsNotice() {
 @Composable
 fun ScorePendingNotice(modifier: Modifier = Modifier) {
     Text(
-        "As medições ainda não viram nota. Os limiares de pontuação serão definidos " +
-            "após a calibração com praticantes de forró.",
+        "Cada índice é a proporção que o módulo mediu, de 0 a 100, e o total é a " +
+            "média simples dos módulos que mediram esta sessão. O peso de cada " +
+            "módulo será definido após a calibração com praticantes de forró.",
         style = MaterialTheme.typography.bodySmall,
         color = DcaTheme.colors.onSurfaceDim,
         modifier = modifier,

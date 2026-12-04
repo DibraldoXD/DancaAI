@@ -2,6 +2,7 @@ package com.dancaai.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,16 +18,19 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dancaai.app.data.model.SessionOutcome
 import com.dancaai.app.ui.components.DcaFilledButton
 import com.dancaai.app.ui.components.DcaOutlinedButton
+import com.dancaai.app.ui.components.CircleScore
 import com.dancaai.app.ui.components.DcaTopBar
 import com.dancaai.app.ui.components.EmptyMetricsNotice
 import com.dancaai.app.ui.components.ModuleMetricsGrid
 import com.dancaai.app.ui.components.PostureIssueList
+import com.dancaai.app.ui.components.ScoreNumber
 import com.dancaai.app.ui.components.ScorePendingNotice
 import com.dancaai.app.ui.components.SectionLabel
 import com.dancaai.app.ui.components.SessionSummaryCard
@@ -109,6 +113,24 @@ private fun OutcomeContent(outcome: SessionOutcome) {
             null
         },
     )
+
+    // O índice total só aparece quando algum módulo mediu. Com tudo nulo, um anel
+    // em zero seria lido como desempenho péssimo em vez de ausência de medição.
+    outcome.session.scores.total?.let { total ->
+        Spacer(Modifier.height(24.dp))
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CircleScore(value = total) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ScoreNumber(value = total)
+                    Text(
+                        "índice",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = DcaTheme.colors.onSurfaceVar,
+                    )
+                }
+            }
+        }
+    }
 
     Spacer(Modifier.height(24.dp))
     SectionLabel("Medições por módulo")

@@ -12,12 +12,15 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.dancaai.app.ui.theme.DcaTheme
 import com.dancaai.app.ui.theme.MonoFontFamily
-import com.dancaai.app.ui.theme.scoreColor
 
 /**
- * Número de score em mono, colorido pela lógica de threshold (<50/50–75/>75).
- * Nulo — módulo que ainda não mediu a sessão — vira um travessão neutro, para
- * não ser lido como nota zero.
+ * Número de índice em mono. Nulo — módulo que ainda não mediu a sessão — vira um
+ * travessão neutro, para não ser lido como nota zero.
+ *
+ * A cor não julga o valor: o índice é uma proporção medida reescalada, e sem a
+ * ponderação calibrada com praticantes não há limiar defensável para pintar 62 de
+ * âmbar. É a mesma razão que o `ModuleCard` já registra para as porcentagens por
+ * módulo.
  */
 @Composable
 fun ScoreNumber(
@@ -30,7 +33,7 @@ fun ScoreNumber(
         fontFamily = MonoFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = fontSize,
-        color = if (value != null) scoreColor(value) else DcaTheme.colors.onSurfaceDim,
+        color = if (value != null) DcaTheme.colors.onSurface else DcaTheme.colors.onSurfaceDim,
         modifier = modifier,
     )
 }
