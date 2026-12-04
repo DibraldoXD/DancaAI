@@ -143,11 +143,36 @@ private val MOVEMENT_MODES_BY_NAME: Map<String, MovementMode> =
     MovementMode.entries.associateBy { it.name }
 
 /**
- * Pontuação derivada das medições. Vazia por enquanto — a fórmula de score de
- * cada módulo será definida após a coleta com praticantes, e é aqui que ela
- * entra, passando a valer também para as sessões já gravadas.
+ * Índice de cada módulo, derivado das medições gravadas.
+ *
+ * Não é uma fórmula de pontuação: é a proporção que o módulo mediu, reescalada de
+ * 0 a 100. Nenhuma ponderação entre módulos é inventada aqui — a única média é a
+ * de [ModuleScores.total], e os pesos definitivos saem da calibração com
+ * praticantes de forró. Por derivar na leitura, e não na gravação, vale também
+ * para as sessões já no banco.
+ *
+ * Nulo onde o módulo não mediu nada, e isso importa: num Desafio sem o `.tflite`
+ * nos assets nenhum passo é julgado, e um zero ali seria lido como desempenho
+ * péssimo em vez de ausência de medição.
  */
-private fun SessionEntity.moduleScores() = ModuleScores()
+internal fun SessionEntity.moduleScores(): ModuleScores {
+    val metrics = sessionMetrics()
+    return ModuleScores(
+        weight = metrics.correctTransitionRatio?.toScore(),
+        posture = metrics.goodPostureRatio?.toScore(),
+        rhythm = metrics.rhythm.onTimeRatio?.toScore(),
+        movement = metrics.movementHitRatio?.toScore(),
+    )
+}
+
+/**
+ * Proporção medida em índice de 0 a 100.
+ *
+ * O `coerceIn` não é defensividade decorativa: uma gravação antiga com
+ * contadores inconsistentes (mais frames conformes que frames avaliados) sairia
+ * daqui acima de 100 e pintaria a Home com um número impossível.
+ */
+private fun Float.toScore(): Int = (this * 100).roundToInt().coerceIn(0, 100)
 
 private fun SessionEntity.toSession(): Session {
     val style = DanceCatalog.styleById(styleId)
