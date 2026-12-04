@@ -40,6 +40,15 @@ class TrainingViewModel(application: Application) : AndroidViewModel(application
         .map { it.collectModeEnabled }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /**
+     * Se o metrônomo pulsa no beat. Mesmo contrato de [collectMode]: o valor inicial
+     * acompanha o padrão da preferência enquanto a primeira emissão do DataStore não
+     * chega, e não é placeholder.
+     */
+    val vibrationEnabled: StateFlow<Boolean> = repository.settings
+        .map { it.vibrationEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     /** Próxima pessoa da fila — o caminho normal entre participantes. */
     fun nextParticipant() {
         val atual = participant.value

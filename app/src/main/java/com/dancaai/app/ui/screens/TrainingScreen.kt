@@ -70,6 +70,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dancaai.app.audio.BeatVibrator
 import com.dancaai.app.audio.Metronome
 import com.dancaai.app.CameraGuideResult
 import com.dancaai.app.MovementDirection
@@ -265,6 +266,7 @@ fun TrainingScreen(
     val participant by viewModel.participant.collectAsStateWithLifecycle()
     // Desligado, o rodape da tela mostra so o que o praticante usa.
     val collectMode by viewModel.collectMode.collectAsStateWithLifecycle()
+    val vibrationEnabled by viewModel.vibrationEnabled.collectAsStateWithLifecycle()
     val captureLabel = labelSelection.copy(participant = participant)
     // Pares (participante, passo) já gravados nesta tela. Repetir um é o sinal de
     // que alguém esqueceu de trocar de participante entre duas pessoas — o erro
@@ -300,6 +302,9 @@ fun TrainingScreen(
     // acumulando durante a pausa ou usando o compasso antigo.
     val pausedState = rememberUpdatedState(paused)
     val configState = rememberUpdatedState(config)
+    // Mesmo motivo dos outros: o onBeat é atribuído uma única vez, então ler a
+    // preferência direto congelaria o valor que ela tinha ao abrir a tela.
+    val vibrationState = rememberUpdatedState(vibrationEnabled)
     val captureLabelState = rememberUpdatedState(captureLabel)
 
     // ── Desempenho do pipeline: FPS e latência, gravados uma vez no fim da sessão ──
@@ -360,6 +365,7 @@ fun TrainingScreen(
 
     // ── Metrônomo: motor de áudio + estado da UI (play manual, BPM vindo da config) ──
     val metronome = remember { Metronome() }
+    val beatVibrator = remember { BeatVibrator(context) }
     val metronomeBpm = config.bpm
     var metronomePlaying by remember { mutableStateOf(false) }
     // Contagem antes do metrônomo: quem treina sozinho toca no ▶ e precisa de tempo
@@ -378,6 +384,7 @@ fun TrainingScreen(
             metronomeBeat = idx
             val current = configState.value
             val labels = current.beatPattern.beatLabels
+            if (vibrationState.value && !pausedState.value) beatVibrator.pulse()
             // a grade do módulo de ritmo vem do BPM configurado, exato por
             // construção, e não do intervalo entre callbacks, que carrega jitter
             if (!pausedState.value) {

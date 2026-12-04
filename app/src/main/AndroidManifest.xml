@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" />
 
+    <!-- Pulso no beat do metrônomo (interruptor de vibração no Perfil) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Envio automático das capturas de pontos corporais pro Google Sheets (webhook) -->
     <uses-permission android:name="android.permission.INTERNET" />
 

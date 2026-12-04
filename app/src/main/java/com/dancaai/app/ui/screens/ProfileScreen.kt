@@ -86,7 +86,7 @@ fun ProfileScreen(
                 RowToggle(
                     icon = Icons.Rounded.Vibration,
                     label = "Vibração",
-                    sub = "Pulsos no beat",
+                    sub = "Pulso no beat, para treinar perto do aparelho",
                     checked = current.vibrationEnabled,
                     onChange = viewModel::setVibrationEnabled,
                 )
