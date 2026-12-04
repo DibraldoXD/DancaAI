@@ -23,6 +23,18 @@ data class SessionConfig(
      * sem cobrança por ninguém ter visto o seletor.
      */
     val movementMode: MovementMode = MovementMode.DESAFIO,
+    /**
+     * Se o metrônomo entra sozinho, pela contagem regressiva, ao abrir o Treino.
+     *
+     * Ligado por padrão porque quem treina sozinho precisa se afastar do celular
+     * antes da primeira batida, e com o metrônomo parado não há ritmo a medir.
+     *
+     * É também o que define quando a sessão passa a medir: ligado, a medição
+     * começa no fim da contagem, deixando de fora os segundos da caminhada até o
+     * suporte; desligado, começa na entrada da tela, porque quem dispensa o
+     * início automático já está posicionado.
+     */
+    val autoStartMetronome: Boolean = true,
 ) {
     val durationSec: Int get() = durationMin * 60
 

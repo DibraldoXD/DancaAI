@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +43,7 @@ import com.dancaai.app.ui.components.DcaCard
 import com.dancaai.app.ui.components.DcaChip
 import com.dancaai.app.ui.components.DcaFilledButton
 import com.dancaai.app.ui.components.DcaOutlinedButton
+import com.dancaai.app.ui.components.DcaSwitch
 import com.dancaai.app.ui.components.DcaTopBar
 import com.dancaai.app.ui.components.EmojiTile
 import com.dancaai.app.ui.components.SectionLabel
@@ -143,6 +145,8 @@ fun SessionScreen(
                 onBpmChange = { bpm -> onConfigChange { it.copy(bpm = bpm) } },
                 pattern = config.beatPattern,
                 onPatternChange = { pattern -> onConfigChange { it.copy(beatPattern = pattern) } },
+                autoStart = config.autoStartMetronome,
+                onAutoStartChange = { auto -> onConfigChange { it.copy(autoStartMetronome = auto) } },
             )
 
             Spacer(Modifier.height(24.dp))
@@ -209,6 +213,8 @@ private fun BpmCard(
     onBpmChange: (Int) -> Unit,
     pattern: BeatPattern,
     onPatternChange: (BeatPattern) -> Unit,
+    autoStart: Boolean,
+    onAutoStartChange: (Boolean) -> Unit,
 ) {
     val colors = DcaTheme.colors
     DcaCard(padding = 16) {
@@ -272,6 +278,29 @@ private fun BpmCard(
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVar,
         )
+        Spacer(Modifier.height(14.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "Começar sozinho",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurface,
+                )
+                Text(
+                    if (autoStart) {
+                        "Contagem regressiva ao abrir o treino; a sessão passa a contar " +
+                            "quando a contagem termina."
+                    } else {
+                        "Você liga o metrônomo na tela de treino; a sessão conta desde " +
+                            "que ela abre."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVar,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            DcaSwitch(checked = autoStart, onCheckedChange = onAutoStartChange)
+        }
     }
 }
 

@@ -250,6 +250,12 @@ fun TrainingScreen(
     var paused by remember { mutableStateOf(false) }
     var elapsed by remember { mutableIntStateOf(0) }
     val totalSeconds = config.durationSec
+    // Quando a sessao passa a contar. Com inicio automatico, so no fim da contagem
+    // regressiva: os segundos da caminhada ate o suporte descreveriam alguem andando
+    // de costas, e entrariam no placar. Sem ele, desde a entrada na tela — quem
+    // dispensa a contagem ja esta posicionado, e assim nenhuma configuracao resulta
+    // numa sessao que nunca mede.
+    var measuring by remember { mutableStateOf(!config.autoStartMetronome) }
 
     val cameraViewRef = remember { mutableStateOf<PoseCameraView?>(null) }
     var poseUnavailable by remember { mutableStateOf(false) }
@@ -305,6 +311,7 @@ fun TrainingScreen(
     // Mesmo motivo dos outros: o onBeat é atribuído uma única vez, então ler a
     // preferência direto congelaria o valor que ela tinha ao abrir a tela.
     val vibrationState = rememberUpdatedState(vibrationEnabled)
+    val measuringState = rememberUpdatedState(measuring)
     val captureLabelState = rememberUpdatedState(captureLabel)
 
     // ── Desempenho do pipeline: FPS e latência, gravados uma vez no fim da sessão ──
@@ -342,8 +349,8 @@ fun TrainingScreen(
         if (!collectMode || snapshots.isEmpty()) endSession() else showDebugResults = true
     }
 
-    LaunchedEffect(paused) {
-        while (!paused && elapsed < totalSeconds) {
+    LaunchedEffect(paused, measuring) {
+        while (!paused && measuring && elapsed < totalSeconds) {
             delay(1000)
             elapsed++
         }
@@ -373,6 +380,17 @@ fun TrainingScreen(
     var countingDown by remember { mutableStateOf(false) }
     var countdownLeft by remember { mutableIntStateOf(0) }
     var metronomeBeat by remember { mutableIntStateOf(-1) }
+    var autoStarted by remember { mutableStateOf(false) }
+
+    // Inicio automatico: a contagem dispara sozinha ao abrir o Treino. Atrelada a
+    // permissao, e nao a entrada na tela, porque sem camera a contagem correria atras
+    // do dialogo do sistema e a sessao comecaria a medir sem pose nenhuma.
+    LaunchedEffect(hasPermission) {
+        if (hasPermission && config.autoStartMetronome && !autoStarted) {
+            autoStarted = true
+            countingDown = true
+        }
+    }
 
     // ── Captura contínua: arma no ciclo atual, captura um snapshot por tempo (1-2-3-Pausa) no ciclo seguinte ──
     var continuousArmed by remember { mutableStateOf(false) }
@@ -444,6 +462,9 @@ fun TrainingScreen(
             tone?.release()
             countdownLeft = 0
             countingDown = false
+            // Tambem no caminho de cancelamento: um toque durante a contagem diz que
+            // quem treina esta no controle, e nao que a sessao deva ficar sem medir.
+            measuring = true
         }
     }
     // sem metrônomo tocando não há grade; o último veredito deixa de valer
@@ -531,7 +552,9 @@ fun TrainingScreen(
                         }
                         it.onPostureResult = { result ->
                             postureResult = result
-                            if (!pausedState.value) accumulator.onPosture(result)
+                            if (!pausedState.value && measuringState.value) {
+                                accumulator.onPosture(result)
+                            }
                         }
                         it.onCameraGuide = { result -> cameraGuide = result }
                         it.onPersonDetected = { present ->
@@ -543,7 +566,9 @@ fun TrainingScreen(
                         }
                         it.onWeightInfo = { info ->
                             weightInfo = info
-                            if (!pausedState.value) accumulator.onWeight(info)
+                            if (!pausedState.value && measuringState.value) {
+                                accumulator.onWeight(info)
+                            }
                         }
                         it.onPoseFrame = { frameTimeMs ->
                             // currentLandmarks ja esta atualizado quando este
@@ -558,8 +583,10 @@ fun TrainingScreen(
                                 // composicao, que so chega no proximo frame. Em modo
                                 // Livre registra o modo com placar zero, e e isso que
                                 // deixa o cartao dizer "modo livre" em vez de "0%".
-                                movementViewModel.state.value.let { ms ->
-                                    accumulator.onMovement(ms.mode, ms.hits, ms.misses)
+                                if (measuringState.value) {
+                                    movementViewModel.state.value.let { ms ->
+                                        accumulator.onMovement(ms.mode, ms.hits, ms.misses)
+                                    }
                                 }
                             }
                             if (!pausedState.value && movementRecorder.isRecording) {
@@ -574,7 +601,7 @@ fun TrainingScreen(
                         // O ritmo é julgado pela pisada (o pé que se moveu e parou), não pela
                         // troca de peso: na base 1 a razão do quadril chega 150–375 ms atrasada.
                         it.onFootLanding = { landing ->
-                            if (!pausedState.value) {
+                            if (!pausedState.value && measuringState.value) {
                                 // nulo quando o metrônomo está desligado: sem grade, sem veredito
                                 accumulator.onStep(landing.atMs)?.let { judgement ->
                                     lastJudgement = judgement

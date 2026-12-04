@@ -18,6 +18,11 @@ class SessionAccumulatorTest {
     private val accumulator = SessionAccumulator()
 
     @Test
+    fun `sessao encerrada antes de medir entrega metricas vazias`() {
+        assertTrue(SessionAccumulator().snapshot().isEmpty)
+    }
+
+    @Test
     fun `sessao sem frames nao produz razoes`() {
         val metrics = accumulator.snapshot()
 
