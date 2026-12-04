@@ -136,7 +136,7 @@ private fun OnboardSlide1() {
             textAlign = TextAlign.Center,
         )
         Text(
-            "Aprenda a dançar com inteligência. Seu professor pessoal de dança de salão.",
+            "Treino solo de forró com retorno em tempo real sobre postura, peso e ritmo.",
             style = MaterialTheme.typography.bodyLarge,
             color = DcaTheme.colors.onSurfaceVar,
             textAlign = TextAlign.Center,
@@ -152,7 +152,7 @@ private fun OnboardSlide2() {
         Spacer(Modifier.height(40.dp))
         Text("Como funciona", style = MaterialTheme.typography.headlineMedium, color = DcaTheme.colors.onSurface)
         Text(
-            "Três etapas. Sem nuvem — tudo no seu aparelho.",
+            "Três etapas. A análise roda no seu aparelho.",
             style = MaterialTheme.typography.bodyLarge,
             color = DcaTheme.colors.onSurfaceVar,
             modifier = Modifier.padding(top = 8.dp),
@@ -161,11 +161,11 @@ private fun OnboardSlide2() {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center,
         ) {
-            OnboardStep(Icons.Rounded.Videocam, "1. Posicione a câmera", "Apoie o celular num suporte a ~2 metros, mostrando seu corpo todo.")
+            OnboardStep(Icons.Rounded.Videocam, "1. Posicione a câmera", "Apoie o celular em pé num suporte e afaste-se até seu corpo inteiro caber no quadro.")
             StepConnector()
             OnboardStep(Icons.Rounded.AccessibilityNew, "2. Comece a dançar", "A IA rastreia 33 pontos do seu corpo, em tempo real.")
             StepConnector()
-            OnboardStep(Icons.Rounded.AutoAwesome, "3. Receba feedback", "Postura e ritmo medidos em tempo real, sem distrair.")
+            OnboardStep(Icons.Rounded.AutoAwesome, "3. Receba feedback", "Postura, transferência de peso, ritmo e passos, medidos sem distrair.")
         }
     }
 }

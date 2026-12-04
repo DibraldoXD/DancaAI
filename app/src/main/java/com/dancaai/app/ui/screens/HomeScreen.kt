@@ -167,7 +167,7 @@ private fun WeekCard(summary: HomeSummary) {
     DcaCard(padding = 16) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
-                Text("Score médio", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVar)
+                Text("Índice médio", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVar)
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         summary.weekAverage?.toString() ?: "—",

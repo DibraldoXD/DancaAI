@@ -98,20 +98,46 @@ As seções 1–4 regem o auxílio na escrita acadêmica (TCC01/TCC02). Esta se�
 **Rigor técnico**
 - Nunca presumir que uma API do MediaPipe/AndroidX/Compose existe ou se comporta de certa forma — conferir contra a versão travada em `app/build.gradle.kts`/`gradle/libs.versions.toml` antes de usar.
 
-**Prioridades atuais** (lacunas identificadas em relação ao plano de trabalho do TCC)
+**Estado atual** (versão final de apresentação, branch `feature/versao-final-apresentacao`)
 
-Concluídos: metrônomo configurável (BPM + tipo de batida), sincronização ritmo × transferência de peso, unificação dos thresholds de postura, o Perfil lendo dados reais (nada mais vem de repositório mockado), e o modelo embarcado de postura para ombros encurvados — treino multirrótulo, TFLite exportado e limiar calibrado, faltando apenas conferir em aparelho.
+Entregues e alcançáveis pela interface: metrônomo configurável (BPM, tipo de batida
+e início automático pela contagem regressiva), sincronização ritmo × transferência
+de peso, thresholds de postura unificados, Perfil lendo dados reais, modelo
+embarcado de postura para ombros encurvados (`postura.tflite`), execução de
+movimentos nos modos Livre e Desafio com classificador embarcado, guia de
+enquadramento (no Treino e em tela própria), vibração no beat, interruptor do modo
+coleta no Perfil e índice de sessão derivado das medições — válido também para as
+sessões já gravadas, porque sai delas na leitura.
 
-Postura, estado a partir do PR #13: o portão de vista frontal do `PostureValidator` passou a medir orientação (razão span de ombros / comprimento do tronco ≥ 0,60) em vez de distância (span cru ≥ 0,15), que barrava 91% das capturas em enquadramento de corpo inteiro e mantinha a inclinação lateral do tronco inerte. No mesmo PR, **ombros encurvados saiu das regras**: o limiar ótimo de Zdiff varia 3,8× com a distância da câmera, e teste em aparelho confirmou os dois modos de falha (silêncio a vários metros mesmo em L, alarme falso de perto). Ombro esquerdo/direito e inclinação lateral seguem nas regras e foram confirmados em campo.
+Postura, estado: o portão de vista frontal do `PostureValidator` mede orientação
+(razão span de ombros / comprimento do tronco ≥ 0,60), não distância. Ombro
+esquerdo/direito e inclinação lateral ficam nas regras, confirmados em campo.
+Ombros encurvados saiu das regras (o limiar ótimo de Zdiff varia 3,8× com a
+distância da câmera) e voltou pelo `postura.tflite`, que o `PostureAnalyzer` compõe
+com elas: opera em 0,25, precisão 0,383, recall 0,790, e a postura ruim que passa
+sem aviso cai de 0,578 para 0,158 — o piso de comparação aqui é silêncio, não uma
+regra funcionando. O treino é determinístico (`TF_ENABLE_ONEDNN_OPTS=0` mais
+`enable_op_determinism()`); sem isso a mesma semente elegia vencedores diferentes,
+porque o oneDNN reordena as somas em ponto flutuante entre execuções. Trocar o
+`.tflite` obriga a recalibrar o limiar: a escala de probabilidade muda de treino
+para treino.
 
-Postura, estado a partir do modelo embarcado: **ombros encurvados voltou a ter retorno**, agora pelo `postura.tflite` que o `PostureAnalyzer` compõe com as regras. O candidato foi escolhido entre quatro (MLP e linear × coordenadas cruas e grandezas geométricas) pelo maior f2 nos limiares com precisão acima de 1,5× a prevalência do desvio, e venceu em 5/5 sementes do estudo de estabilidade, com diferença emparelhada +0,097 ± 0,015 sobre o segundo. Opera em 0,25: precisão 0,383, recall 0,790, e a postura ruim que passa sem aviso cai de 0,578 para 0,158 — o piso de comparação aqui é silêncio, não uma regra funcionando. O treino é determinístico (`TF_ENABLE_ONEDNN_OPTS=0` mais `enable_op_determinism()`); sem isso a mesma semente elegia vencedores diferentes, porque o oneDNN reordena as somas em ponto flutuante entre execuções. Trocar o `.tflite` obriga a recalibrar o limiar: a escala de probabilidade muda de treino para treino.
-
-Em ordem:
-- **Postura em aparelho**: conferir o caminho `PostureFeatures → PostureModel → PostureAnalyzer` com o `postura.tflite` real. Os 201 testes JVM não carregam TFLite — eles fixam a ordem das features contra o vetor-ouro e a política de composição, não que o modelo carregue e responda no aparelho. Inclui publicar o arquivo em `FelipeMDR/DancaAI-modelos`: ele é ignorado pelo git deste repositório e hoje existe só na máquina local. Em ombro esquerdo/direito o modelo continua perdendo das regras, que ficam onde estão.
-- **Modo coleta**: switch no Perfil que liga o aparato de coleta de dataset, hoje sempre visível no Treino. Exige extrair o painel do `TrainingScreen` e migrá-lo para `TrainingViewModel`.
-- **Guia de enquadramento**: expor o `CameraGuide`, hoje inalcançável, no Treino e numa tela de posicionamento. Ganhou peso: a distância da câmera é variável livre hoje, e é ela que inviabiliza limiar fixo sobre o eixo z. Controlar o enquadramento reduz a faixa que o modelo de postura precisa cobrir, e torna comparáveis as capturas de coletas diferentes.
-- **Ritmo na sessão**: metrônomo opcionalmente automático ao iniciar, vibração no beat (consumindo a preferência já persistida) e tolerância de ritmo configurável e gravada na sessão.
-- **Execução de movimentos**: dataset → modelo TFLite de sequência → classificador embarcado → modos Livre e Desafio.
-- **Pontuação de sessão**: bloqueada até a calibração com praticantes. Derivada das medições na leitura, para valer também nas sessões já gravadas.
-
-
+**O que falta**, em ordem:
+- **Conferência em aparelho**: os testes JVM não carregam TFLite nem abrem a
+  câmera. Em aparelho ficam o caminho `PostureFeatures → PostureModel →
+  PostureAnalyzer` com o `.tflite` real, a janela nova do guia de enquadramento, a
+  vibração no beat, o metrônomo automático e o caminho de encerrar a sessão antes
+  de a contagem terminar. Ver `docs/superpowers/plans/2026-12-04-revisao-telas.md`.
+- **Publicar os modelos em `FelipeMDR/DancaAI-modelos`**: `postura.tflite` e o
+  classificador de passos são ignorados pelo git deste repositório e hoje existem
+  só na máquina local. Perder a máquina é perder os dois.
+- **Pontuação calibrada**: o índice total é média simples dos módulos que mediram.
+  O peso de cada módulo depende de calibração com praticantes, e é isso que o
+  rodapé das medições diz ao usuário.
+- **Benchmark de latência (A.1.4)**: o `PerformanceMeter` já mede FPS e latência e
+  grava no logcat de toda sessão; falta a medição organizada que vai ao texto.
+- **DTW (A.2.3)**: alternativa de comparação de trajetória ao classificador de
+  janela, prevista no plano de trabalho e ainda não implementada.
+- **Decisões pendentes de autor** listadas em
+  `docs/superpowers/plans/2026-12-04-revisao-telas.md`, a começar pelo destino do
+  `AngleCalculator`, que ficou sem chamador quando os ângulos saíram da tela.

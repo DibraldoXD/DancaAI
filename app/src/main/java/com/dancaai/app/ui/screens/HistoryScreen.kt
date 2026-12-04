@@ -120,7 +120,7 @@ private fun MonthlyCard(summary: HistorySummary) {
     DcaCard(padding = 16) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Text("ÚLTIMOS 30 DIAS", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceDim)
+                Text("ÍNDICE MÉDIO · 30 DIAS", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceDim)
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -141,6 +141,15 @@ private fun MonthlyCard(summary: HistorySummary) {
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
+                }
+                if (summary.average == null) {
+                    // Um traço sozinho se lê como erro; o que houve foi ausência de medição.
+                    Text(
+                        "Nenhuma sessão deste período teve medição.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVar,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
             Column(horizontalAlignment = Alignment.End) {
