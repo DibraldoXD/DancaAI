@@ -41,6 +41,7 @@ import com.dancaai.app.data.model.SessionConfig
 import com.dancaai.app.ui.components.DcaCard
 import com.dancaai.app.ui.components.DcaChip
 import com.dancaai.app.ui.components.DcaFilledButton
+import com.dancaai.app.ui.components.DcaOutlinedButton
 import com.dancaai.app.ui.components.DcaTopBar
 import com.dancaai.app.ui.components.EmojiTile
 import com.dancaai.app.ui.components.SectionLabel
@@ -60,6 +61,7 @@ fun SessionScreen(
     onConfigChange: ((SessionConfig) -> SessionConfig) -> Unit,
     onBack: () -> Unit,
     onStart: () -> Unit,
+    onOpenFraming: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DcaTheme.colors
@@ -162,12 +164,21 @@ fun SessionScreen(
             Spacer(Modifier.height(10.dp))
             DcaCard(padding = 16) {
                 CameraDiagram()
+                // A distância em metros saiu de propósito: o critério que vale é o
+                // enquadramento, e ele depende da lente do aparelho. Quem mede isso
+                // é o guia, em fração do quadro — ver CameraGuide.
                 Text(
-                    "Apoie o celular em pé num suporte, a ~2 m de distância. " +
-                        "Sua figura inteira deve aparecer no enquadramento.",
+                    "Apoie o celular em pé num suporte e afaste-se até sua figura " +
+                        "inteira caber no quadro, dos pés à cabeça.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVar,
                     modifier = Modifier.padding(top = 12.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+                DcaOutlinedButton(
+                    "Ajustar enquadramento",
+                    onClick = onOpenFraming,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             Spacer(Modifier.height(24.dp))

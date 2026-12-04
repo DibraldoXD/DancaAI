@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dancaai.app.audio.Metronome
+import com.dancaai.app.CameraGuideResult
 import com.dancaai.app.MovementDirection
 import com.dancaai.app.PostureResult
 import com.dancaai.app.PostureValidator
@@ -96,7 +97,9 @@ import com.dancaai.app.ui.components.CaptureLabelPicker
 import com.dancaai.app.ui.components.CaptureLabelPill
 import com.dancaai.app.ui.components.DcaFilledButton
 import com.dancaai.app.ui.components.DcaOutlinedButton
+import com.dancaai.app.ui.components.FramingPill
 import com.dancaai.app.ui.components.MetronomeControl
+import com.dancaai.app.ui.components.framingHint
 import com.dancaai.app.ui.movement.MovementHud
 import com.dancaai.app.ui.movement.MovementViewModel
 import com.dancaai.app.ui.movement.toPoseSample
@@ -290,6 +293,8 @@ fun TrainingScreen(
         mutableStateOf(WeightInfo(WeightLeg.NEUTRAL, MovementDirection.NEUTRAL, false, 0, 0))
     }
     var lastJudgement by remember { mutableStateOf<RhythmJudgement?>(null) }
+    // Enquadramento corrente; nulo quando ninguém está no quadro (ver framingHint).
+    var cameraGuide by remember { mutableStateOf<CameraGuideResult?>(null) }
     // Os callbacks da câmera e do metrônomo são atribuídos uma única vez, na
     // criação da View; sem isto capturariam os valores iniciais e seguiriam
     // acumulando durante a pausa ou usando o compasso antigo.
@@ -521,6 +526,14 @@ fun TrainingScreen(
                             postureResult = result
                             if (!pausedState.value) accumulator.onPosture(result)
                         }
+                        it.onCameraGuide = { result -> cameraGuide = result }
+                        it.onPersonDetected = { present ->
+                            // Sem ninguém no quadro o último veredito de
+                            // enquadramento deixa de valer: zerar aqui é o que faz a
+                            // dica virar "posicione-se" em vez de repetir o
+                            // "afaste-se" de quando havia alguém.
+                            if (!present) cameraGuide = null
+                        }
                         it.onWeightInfo = { info ->
                             weightInfo = info
                             if (!pausedState.value) accumulator.onWeight(info)
@@ -627,6 +640,10 @@ fun TrainingScreen(
         // como terminar a sessão. Aí vão lado a lado — retorno à esquerda, controles à
         // direita.
         val feedbackBlocks: @Composable () -> Unit = {
+            // Enquadramento vem primeiro: com o corpo fora do quadro, nenhum dos
+            // outros módulos está medindo o que diz medir. Some sozinho quando o
+            // enquadramento fica ideal — ver framingHint.
+            if (hasPermission) FramingPill(hint = framingHint(cameraGuide))
             // Ordem deliberada: numa sessao de Desafio o que a pessoa precisa ler
             // primeiro, de relance, e o que fazer agora.
             if (hasPermission) {

@@ -13,6 +13,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import com.dancaai.app.AngleCalculator
 import com.dancaai.app.BuildConfig
+import com.dancaai.app.CameraGuide
+import com.dancaai.app.CameraGuideResult
 import com.dancaai.app.OverlayView
 import com.dancaai.app.PoseLandmarkerHelper
 import com.dancaai.app.PostureResult
@@ -97,6 +99,15 @@ class PoseCameraView @JvmOverloads constructor(
      * da inferência entre na grade temporal das amostras.
      */
     var onPoseFrame: ((frameTimeMs: Long) -> Unit)? = null
+
+    /**
+     * Veredito do guia de enquadramento, um por frame com pose válida.
+     *
+     * Sem pessoa no quadro não dispara: quem consome trata a ausência pelo próprio
+     * estado (ver [onPersonDetected]), porque "ninguém encontrado" é uma dica
+     * diferente de "afaste-se".
+     */
+    var onCameraGuide: ((CameraGuideResult) -> Unit)? = null
 
     /**
      * Um disparo por resultado do MediaPipe (com ou sem pessoa: a inferência rodou do
@@ -248,7 +259,10 @@ class PoseCameraView @JvmOverloads constructor(
             onPostureResult?.invoke(posture)
             // depois de currentLandmarks já estar atualizado: quem ouve este
             // callback captura o frame corrente, não o anterior
-            if (hasPerson) onPoseFrame?.invoke(resultBundle.frameTimeMs)
+            if (hasPerson) {
+                onCameraGuide?.invoke(CameraGuide.evaluate(landmarks[0]))
+                onPoseFrame?.invoke(resultBundle.frameTimeMs)
+            }
         }
     }
 

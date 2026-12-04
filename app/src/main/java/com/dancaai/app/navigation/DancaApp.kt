@@ -30,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import com.dancaai.app.ui.RootViewModel
 import com.dancaai.app.ui.components.BottomNav
 import com.dancaai.app.ui.components.DcaTab
+import com.dancaai.app.ui.screens.FramingScreen
 import com.dancaai.app.ui.screens.HistoryScreen
 import com.dancaai.app.ui.screens.HomeScreen
 import com.dancaai.app.ui.screens.OnboardingScreen
@@ -127,6 +128,13 @@ private fun DancaNavigation(
             }
             composable(Routes.PROFILE) { ProfileScreen() }
 
+            composable(Routes.FRAMING) {
+                FramingScreen(
+                    onDone = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
             composable(
                 route = Routes.SESSION_DETAIL,
                 arguments = listOf(navArgument(Routes.SESSION_ID_ARG) { type = NavType.LongType }),
@@ -152,6 +160,7 @@ private fun NavGraphBuilder.sessionFlow(navController: NavHostController) {
                 config = viewModel.config,
                 onConfigChange = viewModel::updateConfig,
                 onBack = { navController.popBackStack() },
+                onOpenFraming = { navController.navigate(Routes.FRAMING) },
                 onStart = {
                     viewModel.startSession()
                     navController.navigate(Routes.TRAINING)
