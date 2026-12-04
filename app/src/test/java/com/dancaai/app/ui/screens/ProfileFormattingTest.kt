@@ -62,4 +62,14 @@ class ProfileFormattingTest {
         assertFalse(collectSealActive(uploaderEnabled = false, collectMode = true))
         assertFalse(collectSealActive(uploaderEnabled = false, collectMode = false))
     }
+
+    @Test
+    fun `sem webhook o subtitulo diz que as capturas ficam no aparelho`() {
+        assertTrue(collectModeSubtitle(uploaderEnabled = false).contains("no aparelho"))
+    }
+
+    @Test
+    fun `com webhook o subtitulo diz que as capturas sao enviadas`() {
+        assertTrue(collectModeSubtitle(uploaderEnabled = true).contains("planilha"))
+    }
 }

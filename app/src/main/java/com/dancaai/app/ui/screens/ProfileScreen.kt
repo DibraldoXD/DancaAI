@@ -95,7 +95,7 @@ fun ProfileScreen(
                 RowToggle(
                     icon = Icons.Rounded.CloudUpload,
                     label = "Modo coleta",
-                    sub = "Mostra o aparato de captura na tela de Treino",
+                    sub = collectModeSubtitle(SheetsUploader.enabled),
                     checked = current.collectModeEnabled,
                     onChange = viewModel::setCollectModeEnabled,
                 )
@@ -390,6 +390,19 @@ private fun RowInfo(icon: ImageVector, label: String, sub: String, tint: Color) 
  */
 internal fun collectSealActive(uploaderEnabled: Boolean, collectMode: Boolean): Boolean =
     uploaderEnabled && collectMode
+
+/**
+ * O que o interruptor de modo coleta promete, conforme o que esta build pode fazer.
+ *
+ * Sem a URL da planilha compilada, o aparato grava e nada sai do aparelho; dizer
+ * apenas "mostra o aparato de captura" deixava quem lê imaginar envio. A build da
+ * apresentação é exatamente essa, sem URL.
+ */
+internal fun collectModeSubtitle(uploaderEnabled: Boolean): String = if (uploaderEnabled) {
+    "Mostra o aparato de captura no Treino; as capturas vão para a planilha de treino dos modelos"
+} else {
+    "Mostra o aparato de captura no Treino; as capturas ficam no aparelho"
+}
 
 internal fun sessionWord(count: Int): String = if (count == 1) "sessão" else "sessões"
 
