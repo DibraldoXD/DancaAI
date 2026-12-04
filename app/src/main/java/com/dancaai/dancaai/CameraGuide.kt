@@ -19,9 +19,26 @@ object CameraGuide {
     private const val MIN_VISIBILITY   = 0.6f   // visibilidade mínima por landmark
     private const val CENTER_MIN       = 0.30f  // centro horizontal mínimo
     private const val CENTER_MAX       = 0.70f  // centro horizontal máximo
-    private const val BODY_HEIGHT_MIN  = 0.50f  // corpo deve ocupar pelo menos 50% da altura
-    private const val BODY_HEIGHT_MAX  = 0.60f  // e no máximo 92% (pra não cortar)
     private const val IDEAL_THRESHOLD  = 0.85f  // score mínimo para considerar ideal
+
+    // Janela de distância, medida como span vertical ombro→tornozelo em fração da
+    // altura do quadro. Os quatro valores vêm das 50 gravações do dataset de
+    // movimentos: extremos 0,181 e 0,417, decis 0,196 e 0,381, mediana 0,261.
+    //
+    // Duas decisões aqui. A métrica é ombro→tornozelo, e não nariz→pé, porque é a
+    // que foi medida direto no dataset, sem fator de conversão anatômico, e porque
+    // não depende do nariz nem do índice do pé — os dois landmarks que o MediaPipe
+    // estima pior. E a janela sai do dataset, não de um palpite: controlar o
+    // enquadramento só vale se a faixa "ideal" for a faixa em que o modelo de
+    // postura foi treinado, já que o limiar ótimo de z varia 3,8× com a distância.
+    //
+    // Ressalva: a faixa é fração da ALTURA do quadro, logo depende da orientação em
+    // que a coleta foi feita. Vale para o enquadramento do dataset; se a sessão for
+    // deitada, revalidar antes de confiar no veredito de distância.
+    private const val SPAN_MIN       = 0.18f
+    private const val SPAN_IDEAL_MIN = 0.20f
+    private const val SPAN_IDEAL_MAX = 0.38f
+    private const val SPAN_MAX       = 0.42f
 
     fun evaluate(landmarks: List<NormalizedLandmark>): CameraGuideResult {
         if (landmarks.size < 33) return CameraGuideResult.unknown("Posicione-se na câmera")
@@ -46,30 +63,28 @@ object CameraGuide {
         }
 
         // ── 2. DISTÂNCIA / TAMANHO DO CORPO ──────────────────────────────────
-        val nose      = landmarks[0]
-        val leftFoot  = landmarks[31]
-        val rightFoot = landmarks[32]
-        val bodyTop   = nose.y()
-        val bodyBot   = maxOf(leftFoot.y(), rightFoot.y())
-        val bodyHeight = bodyBot - bodyTop
+        // Span vertical ombro→tornozelo; ver a janela declarada acima.
+        val shoulderMidY = (landmarks[11].y() + landmarks[12].y()) / 2f
+        val ankleMidY    = (landmarks[27].y() + landmarks[28].y()) / 2f
+        val bodySpan     = ankleMidY - shoulderMidY
 
         val distScore: Float
         val distMessage: String
 
         when {
-            bodyHeight < BODY_HEIGHT_MIN -> {
-                distScore   = bodyHeight / BODY_HEIGHT_MIN
+            bodySpan < SPAN_MIN -> {
+                distScore   = bodySpan / SPAN_MIN
                 distMessage = "Aproxime-se"
             }
-            bodyHeight > BODY_HEIGHT_MAX -> {
-                distScore   = 1f - (bodyHeight - BODY_HEIGHT_MAX) / (1f - BODY_HEIGHT_MAX)
+            bodySpan > SPAN_MAX -> {
+                distScore   = 1f - (bodySpan - SPAN_MAX) / (1f - SPAN_MAX)
                 distMessage = "Afaste-se"
             }
-            bodyHeight < BODY_HEIGHT_MIN + 0.07f -> {
+            bodySpan < SPAN_IDEAL_MIN -> {
                 distScore   = 0.85f
                 distMessage = "Um pouco mais perto"
             }
-            bodyHeight > BODY_HEIGHT_MAX - 0.05f -> {
+            bodySpan > SPAN_IDEAL_MAX -> {
                 distScore   = 0.85f
                 distMessage = "Um pouco mais longe"
             }
