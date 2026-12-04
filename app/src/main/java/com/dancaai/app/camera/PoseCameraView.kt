@@ -11,7 +11,6 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
-import com.dancaai.app.AngleCalculator
 import com.dancaai.app.BuildConfig
 import com.dancaai.app.CameraGuide
 import com.dancaai.app.CameraGuideResult
@@ -249,9 +248,7 @@ class PoseCameraView @JvmOverloads constructor(
             // Sem pessoa no enquadramento o módulo não avalia nada, mas o HUD
             // precisa saber disso — daí o Unknown explícito em vez de silêncio.
             val posture = if (hasPerson) {
-                val first = landmarks[0]
-                AngleCalculator.compute(first)?.let { overlayView.updateAngles(it) }
-                PostureAnalyzer.analyze(first, postureModel)
+                PostureAnalyzer.analyze(landmarks[0], postureModel)
             } else {
                 PostureResult.Unknown
             }

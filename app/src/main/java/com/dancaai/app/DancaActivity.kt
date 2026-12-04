@@ -7,8 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import com.dancaai.app.navigation.DancaApp
 
 /**
- * Activity de entrada do app (UI em Jetpack Compose).
- * A MainActivity (câmera/MediaPipe) será integrada à tela de Treino na Fase 4.
+ * Activity de entrada, e única, do app (UI em Jetpack Compose).
+ *
+ * A câmera e o MediaPipe vivem dentro da tela de Treino, pelo `PoseCameraView`:
+ * não há mais uma activity separada para eles.
  */
 class DancaActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

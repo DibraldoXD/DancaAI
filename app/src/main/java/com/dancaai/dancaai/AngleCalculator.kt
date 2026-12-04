@@ -4,6 +4,15 @@ import com.google.mediapipe.tasks.components.containers.NormalizedLandmark
 import kotlin.math.acos
 import kotlin.math.sqrt
 
+/**
+ * Implementação de referência do cálculo de ângulos articulares a partir de três
+ * landmarks, citada na monografia.
+ *
+ * Não alimenta mais a interface ao vivo: os oito valores em graus que ela escrevia
+ * sobre o corpo na tela de Treino eram instrumentação de laboratório, e saíram na
+ * versão de usuário. Fica aqui porque é o cálculo descrito no texto; quem avalia
+ * postura hoje é o `PostureValidator` somado ao `PostureModel`.
+ */
 object AngleCalculator {
 
     /**

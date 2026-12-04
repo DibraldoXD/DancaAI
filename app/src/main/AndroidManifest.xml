@@ -31,11 +31,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Tela de Treino (câmera/MediaPipe) — integrada na Fase 4. -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="false" />
-
     </application>
 
 </manifest>
