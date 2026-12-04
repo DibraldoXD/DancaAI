@@ -19,7 +19,6 @@ data class UserSettings(
     val levelId: String = DEFAULT_LEVEL_ID,
     val onboardingDone: Boolean = false,
     val vibrationEnabled: Boolean = true,
-    val voiceFeedbackEnabled: Boolean = false,
     /**
      * Se o aparato de coleta de dataset aparece na tela de Treino.
      *
@@ -54,7 +53,6 @@ class UserPreferences(context: Context) {
             levelId = prefs[KEY_LEVEL] ?: UserSettings.DEFAULT_LEVEL_ID,
             onboardingDone = prefs[KEY_ONBOARDING_DONE] ?: false,
             vibrationEnabled = prefs[KEY_VIBRATION] ?: true,
-            voiceFeedbackEnabled = prefs[KEY_VOICE] ?: false,
             collectModeEnabled = prefs[KEY_COLLECT_MODE] ?: false,
             collectParticipant = prefs[KEY_COLLECT_PARTICIPANT] ?: 0,
         )
@@ -72,10 +70,6 @@ class UserPreferences(context: Context) {
         store.edit { it[KEY_VIBRATION] = enabled }
     }
 
-    suspend fun setVoiceFeedbackEnabled(enabled: Boolean) {
-        store.edit { it[KEY_VOICE] = enabled }
-    }
-
     /** Liga ou desliga o aparato de coleta na tela de Treino. */
     suspend fun setCollectModeEnabled(enabled: Boolean) {
         store.edit { it[KEY_COLLECT_MODE] = enabled }
@@ -91,7 +85,6 @@ class UserPreferences(context: Context) {
         val KEY_LEVEL = stringPreferencesKey("level")
         val KEY_ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val KEY_VIBRATION = booleanPreferencesKey("vibration")
-        val KEY_VOICE = booleanPreferencesKey("voice_feedback")
         val KEY_COLLECT_MODE = booleanPreferencesKey("collect_mode")
         val KEY_COLLECT_PARTICIPANT = intPreferencesKey("collect_participant")
     }

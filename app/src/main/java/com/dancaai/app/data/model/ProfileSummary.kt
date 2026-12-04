@@ -15,7 +15,6 @@ data class ProfileSummary(
     val sessionsCount: Int,
     val streakDays: Int,
     val vibrationEnabled: Boolean,
-    val voiceFeedbackEnabled: Boolean,
     /** Se o aparato de coleta de dataset aparece na tela de Treino. */
     val collectModeEnabled: Boolean,
     /** Espaço ocupado pelo banco de sessões, em bytes. */

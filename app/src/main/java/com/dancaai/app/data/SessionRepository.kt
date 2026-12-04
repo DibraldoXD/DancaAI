@@ -82,9 +82,6 @@ class SessionRepository(context: Context) {
 
     suspend fun setVibrationEnabled(enabled: Boolean) = preferences.setVibrationEnabled(enabled)
 
-    suspend fun setVoiceFeedbackEnabled(enabled: Boolean) =
-        preferences.setVoiceFeedbackEnabled(enabled)
-
     /** Liga ou desliga o aparato de coleta na tela de Treino. */
     suspend fun setCollectModeEnabled(enabled: Boolean) =
         preferences.setCollectModeEnabled(enabled)
@@ -320,7 +317,6 @@ private fun List<SessionEntity>.toProfileSummary(
     sessionsCount = size,
     streakDays = streakDays(),
     vibrationEnabled = user.vibrationEnabled,
-    voiceFeedbackEnabled = user.voiceFeedbackEnabled,
     collectModeEnabled = user.collectModeEnabled,
     storageBytes = storageBytes,
 )

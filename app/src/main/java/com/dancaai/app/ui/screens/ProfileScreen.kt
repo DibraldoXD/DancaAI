@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -89,14 +88,6 @@ fun ProfileScreen(
                     sub = "Pulso no beat, para treinar perto do aparelho",
                     checked = current.vibrationEnabled,
                     onChange = viewModel::setVibrationEnabled,
-                )
-                RowDivider()
-                RowToggle(
-                    icon = Icons.Rounded.RecordVoiceOver,
-                    label = "Feedback por voz",
-                    sub = "Dicas faladas durante o treino",
-                    checked = current.voiceFeedbackEnabled,
-                    onChange = viewModel::setVoiceFeedbackEnabled,
                 )
             }
 

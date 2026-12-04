@@ -22,10 +22,6 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch { repository.setVibrationEnabled(enabled) }
     }
 
-    fun setVoiceFeedbackEnabled(enabled: Boolean) {
-        viewModelScope.launch { repository.setVoiceFeedbackEnabled(enabled) }
-    }
-
     fun setCollectModeEnabled(enabled: Boolean) {
         viewModelScope.launch { repository.setCollectModeEnabled(enabled) }
     }
