@@ -433,7 +433,10 @@ fun TrainingScreen(
                 }
             }
         }
-        onDispose { metronome.stop() }
+        onDispose {
+            metronome.stop()
+            beatVibrator.release()
+        }
     }
     // Mudar BPM ou padrão, parar o metrônomo ou pausar a sessão desalinha a janela da pausa
     // até a próxima batida de pausa; melhor fechá-la do que avaliar com a grade antiga.

@@ -35,7 +35,11 @@ Redação e estado vazio — entraram nesta task, sem mudança de comportamento.
 5. **Home, cartão da semana.** "Score médio" era o único lugar do app que chamava
    o número de *score*; Resultado, Detalhe e o rodapé das medições chamam de
    **índice**. Dois nomes para a mesma grandeza na mesma jornada. Passou a "Índice
-   médio".
+   médio". Além disso, o aviso abaixo quando há menos de dois dias medidos ainda
+   dizia "assim que as sessões tiverem pontuação" (contradizendo o índice exibido
+   com 1 dia treinado) e passou a "A linha de evolução aparece a partir de dois
+   dias com medição nesta semana.", com a escala de `LineAreaChart` corrigida para
+   `0..100` com clamp para não desenhar índices abaixo de 40 fora da área.
 
 6. **Histórico, cartão dos 30 dias.** O número grande não dizia o que era —
    "ÚLTIMOS 30 DIAS" é o período, não a grandeza. Rótulo passou a "ÍNDICE MÉDIO ·

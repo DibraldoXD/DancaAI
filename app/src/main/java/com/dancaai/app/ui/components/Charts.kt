@@ -36,7 +36,7 @@ import com.dancaai.app.ui.theme.DcaTheme
 fun LineAreaChart(
     data: List<Int>,
     modifier: Modifier = Modifier,
-    minValue: Int = 40,
+    minValue: Int = 0,
     maxValue: Int = 100,
     showDots: Boolean = false,
     gridLines: List<Int> = emptyList(),
@@ -50,7 +50,7 @@ fun LineAreaChart(
         val w = size.width
         val h = size.height
         val range = (maxValue - minValue).coerceAtLeast(1).toFloat()
-        fun y(v: Int) = h - ((v - minValue) / range) * h
+        fun y(v: Int) = h - ((v.coerceIn(minValue, maxValue) - minValue) / range) * h
         fun x(i: Int) = i / (data.size - 1).toFloat() * w
 
         // gridlines tracejadas

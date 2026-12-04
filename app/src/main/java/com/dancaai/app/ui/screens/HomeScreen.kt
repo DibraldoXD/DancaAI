@@ -196,9 +196,9 @@ private fun WeekCard(summary: HomeSummary) {
         if (summary.weekScores.size >= 2) {
             LineAreaChart(data = summary.weekScores, showDots = true, modifier = Modifier.height(60.dp))
         } else {
-            // sem pontuação medida ainda: o gráfico ficaria vazio e pareceria quebrado
+            // LineAreaChart precisa de ao menos dois pontos para traçar a curva semanal.
             Text(
-                "A evolução aparece aqui assim que as sessões tiverem pontuação.",
+                "A linha de evolução aparece a partir de dois dias com medição nesta semana.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceDim,
                 modifier = Modifier.padding(vertical = 16.dp),

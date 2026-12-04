@@ -98,7 +98,7 @@ As seções 1–4 regem o auxílio na escrita acadêmica (TCC01/TCC02). Esta se�
 **Rigor técnico**
 - Nunca presumir que uma API do MediaPipe/AndroidX/Compose existe ou se comporta de certa forma — conferir contra a versão travada em `app/build.gradle.kts`/`gradle/libs.versions.toml` antes de usar.
 
-**Estado atual** (versão final de apresentação, branch `feature/versao-final-apresentacao`)
+**Estado atual** (versão final de apresentação)
 
 Entregues e alcançáveis pela interface: metrônomo configurável (BPM, tipo de batida
 e início automático pela contagem regressiva), sincronização ritmo × transferência

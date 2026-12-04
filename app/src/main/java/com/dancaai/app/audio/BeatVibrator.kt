@@ -28,7 +28,17 @@ class BeatVibrator(context: Context) {
     fun pulse() {
         val device = vibrator ?: return
         if (!device.hasVibrator()) return
-        device.vibrate(VibrationEffect.createOneShot(PULSE_MS, VibrationEffect.DEFAULT_AMPLITUDE))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            device.vibrate(VibrationEffect.createOneShot(PULSE_MS, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION")
+            device.vibrate(PULSE_MS)
+        }
+    }
+
+    /** Interrompe qualquer pulso em andamento ao sair da tela de Treino. */
+    fun release() {
+        vibrator?.cancel()
     }
 
     private fun resolveVibrator(context: Context): Vibrator? =

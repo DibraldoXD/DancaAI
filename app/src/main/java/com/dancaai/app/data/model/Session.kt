@@ -29,7 +29,7 @@ data class Session(
     val emoji: String,
     val date: String,
     val durationMin: Int,
-    /** Derivado de [metrics]; todos nulos enquanto a fórmula de score não estiver definida. */
+    /** Derivado de [metrics] na leitura; nulo nos módulos que não mediram. */
     val scores: ModuleScores,
     val metrics: SessionMetrics,
 )

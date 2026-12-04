@@ -184,7 +184,7 @@ fun EmptyMetricsNotice() {
     }
 }
 
-/** Por que não há nota, dito no lugar onde a nota apareceria. */
+/** Como os índices são derivados e o que ainda depende de calibração. */
 @Composable
 fun ScorePendingNotice(modifier: Modifier = Modifier) {
     Text(

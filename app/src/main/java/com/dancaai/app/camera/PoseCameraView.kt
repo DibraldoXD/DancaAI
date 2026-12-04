@@ -33,8 +33,8 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * View autocontida que une CameraX + MediaPipe Pose + OverlayView (esqueleto,
- * ângulos e postura). Reaproveita o código de visão existente e é embutida na
+ * View autocontida que une CameraX + MediaPipe Pose + OverlayView (esqueleto
+ * e postura). Reaproveita o código de visão existente e é embutida na
  * tela de Treino (Compose) via AndroidView.
  *
  * Entrega o feed da câmera, o overlay de pose e os eventos dos módulos de análise
