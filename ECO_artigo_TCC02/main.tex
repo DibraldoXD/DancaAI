@@ -1,0 +1,2985 @@
+\documentclass{ieeeaccess}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+% Marcador de rascunho: tudo o que ainda depende de medição ou confirmação
+% aparece em vermelho no PDF. Antes da entrega, nenhum deve restar.
+\newcommand{\pendente}[1]{\textcolor{red}{\textbf{[PENDENTE:} #1\textbf{]}}}
+
+% A classe testa \xfigwd em \@makecaption, mas só o define dentro do seu macro
+% \Figure, que este artigo não usa: as figuras são ambientes figure com TikZ.
+% Sem esta definição, cada legenda de figura gera três erros de compilação.
+\providecommand{\xfigwd}{0pt}
+
+% =============================================================================
+% PENDÊNCIAS EM ABERTO (atualizado em 07/12/2026)
+% Cada pendência tem um identificador. Para achar todos os pontos de uma delas,
+% buscar o identificador no arquivo (Ctrl+F), por exemplo "PENDENTE-FELIPE-01".
+% Todo ponto do texto ligado a uma pendência tem, na linha de cima, um
+% comentário "% >>> PENDENTE-...". Os marcadores \pendente{...} aparecem em
+% vermelho no PDF; os pontos que só têm comentário já estão redigidos e só
+% mudam se o dado chegar. Ao resolver um ponto: trocar o \pendente pelo texto
+% final (ou ajustar a frase indicada) e apagar o comentário "% >>> PENDENTE-...".
+%
+% --- Responsável: Felipe ------------------------------------------------------
+% PENDENTE-FELIPE-01  Teste com usuários (SUS e entrevista). 7 pontos.
+%   Se o teste for feito: preencher com os números da aba Resumo_Artigo da
+%   planilha de respostas (kit em teste_usuarios/). Se não for feito: descrever
+%   o teste como protocolo planejado e remover a subseção "Usabilidade".
+% PENDENTE-FELIPE-02  Teste do classificador de postura no aparelho, com o
+%   postura.tflite instalado. 4 pontos, todos só com comentário.
+%   Procedimento: duas sessões de 1 min, de frente, com o guia de enquadramento
+%   satisfeito: (a) postura correta dançando base 1; (b) ombros à frente de
+%   propósito o tempo todo. Anotar o celular e registrar a tela de Resultado de
+%   cada sessão (% de postura correta e contagem de "ombros à frente"). Com o
+%   resultado, reescrever as frases marcadas, que hoje dizem que o teste não
+%   foi feito.
+% PENDENTE-FELIPE-03  (opcional) Número de passos executados no teste do modo
+%   Desafio no aparelho, para qualificar os 100% de acerto. 1 ponto.
+% PENDENTE-FELIPE-04  Conjunto de passos: 44 ou 50 gravações? O texto diz 44 (43
+%   após o descarte de uma); a janela do guia de enquadramento (CameraGuide.kt)
+%   foi tirada de 50 gravações. Se as 6 a mais forem coletas posteriores a
+%   04/11, acrescentar a ressalva. 2 pontos.
+% PENDENTE-FELIPE-05  Quantas capturas entraram na execução final de
+%   modelo_postura/treinar_multilabel.py? O script lê a planilha inteira, e o
+%   texto descreve o conjunto até 04/11 (815 capturas). 1 ponto.
+% PENDENTE-FELIPE-06  Agradecimentos: nomear os participantes das coletas ou
+%   manter a menção genérica. 1 ponto.
+% PENDENTE-FELIPE-07  Biografia do Felipe, no mesmo formato da do João (local e
+%   ano de nascimento; curso e previsão de conclusão; projetos; interesses de
+%   pesquisa; experiência com dança). 1 ponto.
+% Fora do texto, sem ponto no arquivo: publicar postura.tflite e
+%   movement_classifier.tflite no repositório privado FelipeMDR/DancaAI-modelos;
+%   sem eles o aplicativo não avalia ombros à frente nem reconhece passos, e a
+%   PENDENTE-FELIPE-02 não pode ser feita em outro computador.
+%
+% --- Responsáveis: os dois autores ---------------------------------------------
+% PENDENTE-AUTORES-01  Capturas de tela medei1.png, medei2.png e medei3.png
+%   (Treino, Nova sessão e Resultado), da versão atual do app. 3 pontos.
+% PENDENTE-AUTORES-02  Data da defesa em \dataDaDefesa. 1 ponto.
+% PENDENTE-AUTORES-03  Fotos das biografias (a1.png e a2.png são do template,
+%   1 x 1,25 in). 2 pontos.
+% =============================================================================
+
+\begin{document}
+\history{Graduação em Engenharia de Computação}
+\doi{Trabalho de Conclusão de Curso.}
+% >>> PENDENTE-AUTORES-02: data da defesa.
+\dataDaDefesa{xx{\slash}xx{\slash}2026}
+\title{Dança AI: Sistema Embarcado de Visão Computacional para Análise
+Biomecânica e Cadência Rítmica em Dança de Salão}
+\author{\uppercase{Felipe Santana Medeiros},                                   %primeiro autor
+        \uppercase{João Luiz de Miranda Cilli},                                %segundo autor
+        \uppercase{José Alberto Ferreira Filho} \IEEEmembership{Orientador},   %orientador
+        \uppercase{Marcelo José Rovai} \IEEEmembership{Coorientador}}          %coorientador
+
+\markboth
+{Graduação em Engenharia de Computação}
+{Graduação em Engenharia de Computação}
+
+%\corresp{Corresponding author: First A. Author (e-mail: author@ boulder.nist.gov).}
+
+% Limite do template: 150 a 250 palavras, parágrafo único, sem citações,
+% equações ou tabelas.
+\begin{abstract}
+    O aprendizado de dança de salão depende da observação de um instrutor, o
+    que limita a prática individual e não gera métricas objetivas de evolução.
+    A literatura de aprendizagem motora indica que o feedback imediato sobre a
+    execução acelera a aquisição de habilidades, e a estimativa de pose por
+    redes neurais tornou possível produzi-lo a partir da câmera de um celular.
+    Este trabalho desenvolveu o Dança AI, aplicativo para Android de treino
+    individual de forró que analisa a execução do praticante em tempo real, com
+    toda a inferência realizada no próprio dispositivo. A arquitetura estima
+    trinta e três pontos corporais por quadro e os distribui entre quatro
+    módulos: transferência de peso, que acompanha a perna de apoio por uma
+    máquina de estados; postura, avaliada por um modelo híbrido de
+    classificação e regras geométricas sobre tronco e ombros; ritmo, que
+    compara cada pisada ao instante audível das batidas de um
+    metrônomo configurável; e identificação de seis passos por um
+    classificador. A metodologia combinou o desenvolvimento incremental dos
+    módulos com a coleta de um conjunto de dados próprio, gravado e rotulado no
+    aplicativo por praticantes voluntários, e com o treino de classificadores
+    exportados para execução embarcada, cuja equivalência com o treino é
+    verificada por teste automatizado. O classificador de passos, avaliado com
+    exclusão de um participante por vez, alcançou acurácia de 0,93 por janela,
+    e a estimativa de pose operou com latência mediana de cinquenta e dois
+    milissegundos. O trabalho discute ainda as mudanças de rota do
+    desenvolvimento.
+\end{abstract}
+
+\begin{keywords}
+    Sistema embarcado, Modelos classificadores,
+    Estimativa de pose, Aplicativo móvel, Visão computacional, Dança de salão.
+\end{keywords}
+
+\titlepgskip=-15pt
+
+\maketitle
+
+% =============================================================================
+\section{Introdução}
+\label{sec:introducao}
+
+\PARstart{A}{prender} uma dança de salão depende, em larga medida, da observação
+de um instrutor, que avalia postura, transferência de peso e adequação ao tempo
+musical com base na própria percepção visual e na experiência
+acumulada~\cite{porto2023ressignificando}. No forró universitário, estilo
+difundido nas universidades brasileiras ao longo das últimas três
+décadas~\cite{havt2026dancar}, esse modelo de ensino tem uma limitação
+estrutural: o praticante só recebe correção quando há um instrutor presente, a
+qualidade dessa correção varia entre instrutores e raramente se traduz em
+métricas objetivas sobre a evolução técnica. Como a dança de salão traz
+benefícios documentados à saúde física, à percepção corporal e à integração
+social~\cite{fonseca2012, rodrigues2011, paiva2019danca}, recursos que apoiem a
+prática fora da aula têm aplicação direta.
+
+A literatura de aprendizagem motora indica que o feedback aumentado, isto é, a
+informação objetiva e imediata sobre a qualidade da execução, acelera a
+aquisição de habilidades complexas~\cite{schmidt2011motor, wulf2010motorskill}.
+A estimativa de pose por redes neurais tornou viável produzir esse tipo de
+informação a partir de uma câmera comum, inclusive em
+\textit{smartphones}~\cite{lugaresi2019mediapipe,
+bazarevsky2020blazeposeondevicerealtimebody, lee2019ondevice}. Os sistemas de
+análise de dança disponíveis, porém, dependem de servidores ou de infraestrutura
+de borda dedicada, ou avaliam a qualidade global do movimento sem tratar os
+fundamentos técnicos de uma modalidade específica~\cite{Qu2024, danceformer,
+THARATIPYAKUL2024e36589}. Para a dança de salão brasileira, faltam ainda
+\textit{datasets} públicos e ferramentas analíticas
+dedicadas~\cite{THARATIPYAKUL2024e36589}.
+
+Este artigo apresenta o Dança~AI, aplicativo Android para treino individual de
+forró universitário que analisa a execução do praticante em tempo real, com toda
+a inferência realizada no próprio dispositivo. O sistema foi organizado em quatro
+módulos, todos implementados: transferência de peso, postura, ritmo e
+identificação de passos, este último com os modos Livre, que reconhece o passo
+em execução, e Desafio, que pede passos em uma sequência sorteada conforme as
+transições do forró. As principais contribuições são:
+\begin{itemize}
+    \item uma arquitetura executada inteiramente no \textit{smartphone}, que
+    integra estimativa de pose, detecção de transferência de peso, avaliação
+    postural, julgamento rítmico e identificação de passos sem dependência de
+    conectividade;
+    \item um classificador dos seis passos do escopo, baseado em descritores de
+    trajetória normalizados pelo comprimento do tronco e na rotação com sinal,
+    avaliado por validação entre participantes e analisado por classe;
+    \item um procedimento de embarque dos classificadores em que um vetor de
+    referência calculado no treino verifica, por teste automatizado, que o
+    aplicativo reproduz os mesmos descritores;
+    \item um método de julgamento rítmico por fase, que estima o instante em que
+    cada batida do metrônomo se torna audível e o compara ao instante em que
+    cada pé pousa, medido na mesma base de tempo;
+    \item uma análise quantitativa de por que um limiar fixo sobre a
+    profundidade estimada pelo estimador de pose não se transfere entre
+    distâncias da câmera, e a avaliação postural híbrida que resultou dela, com
+    regras para os desvios medidos no plano da imagem e um classificador
+    embarcado para o desvio que depende da profundidade;
+    \item um protocolo de coleta e rotulagem realizado no próprio aplicativo e
+    um armazenamento local de medições brutas, do qual o índice de cada
+    sessão é derivado na leitura, o que permite aplicar retroativamente a
+    ponderação que vier a ser calibrada.
+\end{itemize}
+
+\subsection{Objetivos e Perguntas de Pesquisa}
+\label{sub:objetivos}
+
+O objetivo geral do trabalho foi desenvolver um aplicativo móvel de treino
+individual de forró universitário que analisa em tempo real a transferência de
+peso, a postura, o ritmo e a execução de passos do praticante e fornece feedback
+imediato sem a presença de um instrutor. Os objetivos específicos, definidos no
+plano de trabalho, foram:
+\begin{enumerate}
+    \item sistematizar os critérios biomecânicos e os limiares de avaliação dos
+    quatro módulos;
+    \item projetar a arquitetura do sistema, com o \textit{pipeline} de captura,
+    inferência e feedback;
+    \item implementar o módulo de transferência de peso;
+    \item implementar o módulo de postura, com regras geométricas e um
+    classificador embarcado;
+    \item implementar o módulo de ritmo, com metrônomo configurável e validação
+    da cadência das trocas de peso;
+    \item implementar o módulo de identificação dos seis passos, nos modos Livre
+    e Desafio;
+    \item avaliar a latência, a acurácia dos classificadores e a experiência de
+    uso.
+\end{enumerate}
+
+Os objetivos se desdobraram em quatro perguntas de pesquisa, retomadas na
+Seção~\ref{sec:conclusao}:
+\begin{itemize}
+    \item \textbf{QP1:} é possível identificar os seis passos do escopo no próprio
+    \textit{smartphone}, a partir de pontos corporais estimados, com acurácia
+    superior a 85\% em pessoas não vistas no treino?
+    \item \textbf{QP2:} regras geométricas sobre os pontos estimados bastam para
+    a avaliação postural, ou parte dos desvios exige aprendizado a partir de
+    dados?
+    \item \textbf{QP3:} a estimativa de pose opera, em aparelhos de consumo,
+    dentro do orçamento de latência do feedback imediato?
+    \item \textbf{QP4:} como julgar a relação entre os passos do praticante e o
+    pulso de um metrônomo sem que a base de tempo introduza viés no veredito?
+\end{itemize}
+
+O restante do artigo está organizado da seguinte forma: a
+Seção~\ref{sec:revisao} revisa os fundamentos e os trabalhos correlatos; a
+Seção~\ref{sec:metodologia} descreve as etapas do desenvolvimento, a
+arquitetura, os módulos, o armazenamento, a interface, os classificadores e seu
+embarque; a
+Seção~\ref{sec:resultados} apresenta os resultados e discute as decisões de
+projeto e as dificuldades enfrentadas; e a Seção~\ref{sec:conclusao} conclui o
+trabalho e aponta desdobramentos.
+
+% =============================================================================
+\section{Revisão Bibliográfica}
+\label{sec:revisao}
+
+\subsection{Dança de Salão e Forró Universitário}
+\label{sub:danca}
+
+O forró é uma das principais manifestações da dança de salão brasileira, com
+raízes em festividades populares do nordeste do país~\cite{silva2022aspectos}. A
+prática de dança de salão associa-se a melhor esquema e imagem corporal dos
+praticantes~\cite{fonseca2012} e a maior satisfação corporal entre
+iniciantes~\cite{rodrigues2011}; um estudo caso-controle reportou risco
+relativo de quedas de 0,2 entre idosos praticantes~\cite{paiva2019danca}, e
+levantamentos com praticantes associam a modalidade a ganhos de coordenação
+motora, socialização e autoaceitação~\cite{havt2026dancar}. A sistematização pedagógica
+dessas modalidades, contudo, permanece escassa, e o ensino apoia-se sobretudo na
+percepção do instrutor~\cite{porto2023ressignificando}.
+
+Três fundamentos estruturam a execução técnica avaliada neste trabalho: a
+transferência de peso entre as pernas, que marca os tempos do passo; o
+alinhamento de tronco e ombros; e a relação dos passos com o pulso musical. Pela
+convenção de ensino do forró universitário, adotada neste trabalho, o compasso
+é contado em quatro tempos, dos quais três recebem passo e o quarto corresponde
+à pausa.
+
+\subsection{Estimativa de Pose em Dispositivos Móveis}
+\label{sub:pose}
+
+A estimativa de pose por redes neurais profundas tornou-se o método padrão para
+análise de movimento em tempo real, e arquiteturas otimizadas para inferência em
+borda oferecem o melhor equilíbrio entre acurácia e viabilidade
+operacional~\cite{latyshev2024computer}. O \textit{framework} MediaPipe implementa
+a arquitetura BlazePose em dois estágios sequenciais, um detector de pessoa e um
+estimador de pose sobre a região de interesse, e produz 33 pontos corporais
+tridimensionais com escores de visibilidade a mais de 30 quadros por segundo em
+dispositivos móveis~\cite{lugaresi2019mediapipe,
+bazarevsky2020blazeposeondevicerealtimebody}. A validade de medições angulares
+obtidas a partir desses pontos foi estabelecida em comparação com goniometria
+clínica~\cite{LATRECHE2023112826}, e o escore de visibilidade é usado para
+suspender cálculos sobre pontos pouco confiáveis~\cite{bora2023real}. Em contextos
+de dança, os principais desafios são a auto-oclusão em giros, a variação de ponto
+de vista e a iluminação irregular~\cite{THARATIPYAKUL2024e36589}.
+
+A topologia de 33 pontos do BlazePose contém as do conjunto COCO e as dos
+modelos de face e de mão da mesma família, e o estimador usa os pontos do quadro
+anterior para definir a região de interesse do quadro seguinte, o que dispensa
+executar o detector de pessoa a cada quadro~\cite{bazarevsky2020blazeposeondevicerealtimebody}.
+As coordenadas $x$ e $y$ são normalizadas pelas dimensões da imagem, e a
+coordenada $z$ é uma profundidade relativa, com origem no ponto médio dos
+quadris, escala aproximadamente igual à de $x$ e valores menores para pontos mais
+próximos da câmera~\cite{mediapipe2024pose}. Como essa profundidade é inferida a
+partir de uma única imagem, sem medição estéreo ou de distância, ela é a
+coordenada menos confiável, característica que se mostrou decisiva na avaliação
+postural (Seção~\ref{sub:res_postura}).
+
+A execução inteiramente no dispositivo atende a três requisitos: latência
+compatível com feedback imediato, inviável com requisições de rede em condições
+reais de conectividade móvel~\cite{li2020edgeai}; privacidade, já que gravações
+contínuas do usuário não deixam o aparelho; e disponibilidade sem conexão. O
+TensorFlow Lite executa inferência com aceleração por GPU em
+\textit{smartphones}~\cite{lee2019ondevice}, e o orçamento de latência de um
+\textit{pipeline} de pose móvel pode ser mantido abaixo de 100~ms em
+\textit{hardware} representativo~\cite{zhang2020mobipose}.
+
+\subsection{Feedback Computacional e Sincronização Sensório-Motora}
+\label{sub:feedback}
+
+O feedback sobre o desempenho, denominado \textit{knowledge of performance},
+acelera a aquisição de habilidades motoras complexas em relação ao feedback
+tardio ou subjetivo~\cite{schmidt2011motor, wulf2010motorskill}. Sua eficácia
+depende da latência: atrasos superiores a 200~ms comprometem a associação
+sensório-motora~\cite{plos_feedback_delay, pmc_movement_feedback_assist}. A
+sobreposição do esqueleto estimado com codificação cromática é a forma de
+feedback visual consolidada na literatura~\cite{THARATIPYAKUL2024e36589}, e um
+experimento com praticantes de dança registrou ganho de acurácia de execução de
+55,9\% para 66,8\% com feedback automatizado baseado em
+pose~\cite{stanford_ai_dance_coaching}.
+
+A literatura distingue o conhecimento do resultado (\textit{knowledge of
+results}), informação sobre o desfecho da ação, do conhecimento da execução,
+informação sobre o padrão do movimento, e o feedback concorrente, fornecido
+durante a ação, do terminal, fornecido ao fim dela~\cite{schmidt2011motor,
+sigrist2013augmented}. O feedback concorrente e frequente melhora o desempenho
+durante a prática, mas pode criar dependência e prejudicar a retenção quando é
+retirado, efeito descrito pela hipótese de orientação (\textit{guidance
+hypothesis})~\cite{salmoni1984knowledge, sigrist2013augmented}. Essa distinção
+orientou a interface do Dança~AI: durante a dança, o painel apresenta indicações
+breves de estado, e os conselhos de correção ficam para o resultado
+(Seção~\ref{sub:interface}).
+
+No eixo rítmico, a sincronização com estímulos periódicos é um mecanismo
+estabelecido para aprimorar a consistência temporal do movimento
+humano~\cite{repp2013sms, whitton2023sms}, com efeitos documentados na precisão
+de execução em dança~\cite{karageorghis2019dance} e em outras atividades motoras
+rítmicas~\cite{bood2013running}. Metrônomos e música influenciam de forma distinta
+o ajuste temporal de tarefas como marcar passo no lugar, e o efeito varia com o
+andamento~\cite{rose2019metronome}. Em tarefas de sincronização com um
+metrônomo, o movimento tende a anteceder a batida em algumas dezenas de
+milissegundos, fenômeno conhecido como assincronia média
+negativa~\cite{repp2013sms}; um pequeno viés de antecipação é, portanto,
+esperado e deve ser considerado na calibração de qualquer tolerância rítmica.
+
+\subsection{Classificação de Movimentos}
+\label{sub:classificacao}
+
+Em reconhecimento de atividades humanas, a cadeia típica de processamento
+segmenta o sinal em janelas deslizantes, extrai descritores de cada janela e os
+submete a um classificador~\cite{bulling2014tutorial}. O comprimento da janela
+troca rapidez de resposta por acurácia, e atividades complexas tendem a exigir
+janelas maiores~\cite{banos2014window}. Para séries temporais de pontos
+corporais, arquiteturas que combinam camadas convolucionais, responsáveis por
+padrões locais, e camadas recorrentes, que modelam o encadeamento desses padrões,
+são alternativas aos descritores calculados à mão~\cite{ruiz2023dl_timeseries}.
+Modelos desse tipo podem ser reduzidos e convertidos para
+TensorFlow Lite sem perda crítica de acurácia em dispositivos
+móveis~\cite{bursa2023tflite, roggio2024pose}.
+
+\subsection{Avaliação de Classificadores de Movimento}
+\label{sub:avaliacao_rev}
+
+Quando várias amostras provêm da mesma pessoa, a validação que distribui
+registros de um mesmo sujeito entre treino e teste superestima o desempenho em
+pessoas novas, e a validação por sujeito é a que corresponde ao uso
+real~\cite{saeb2017need}. Em reconhecimento de atividades, a exclusão de um
+sujeito por vez (\textit{leave-one-subject-out}) é empregada tanto para estimar o
+desempenho quanto para selecionar modelos~\cite{gholamian2020loso}. A análise
+por classe, a partir da matriz de confusão, e médias como o F1 macro impedem que
+o desempenho nas classes fáceis mascare o desempenho nas
+difíceis~\cite{sokolova2009systematic}.
+
+\subsection{Trabalhos Correlatos}
+\label{sub:correlatos}
+
+A Tabela~\ref{tab:correlatos} compara o Dança~AI com os sistemas mais próximos
+identificados na revisão. Nenhum deles reúne inferência no próprio
+\textit{smartphone}, avaliação de fundamentos técnicos específicos de uma
+modalidade de dança de salão, identificação de passos e julgamento rítmico
+contra um metrônomo.
+
+\begin{table*}[t]
+\centering
+\caption{Comparação entre o Dança~AI e trabalhos correlatos}
+\label{tab:correlatos}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{3.0cm}p{2.8cm}p{4.0cm}p{2.2cm}p{4.4cm}}
+\hline
+\textbf{Trabalho} & \textbf{Execução} & \textbf{Foco de avaliação} &
+\textbf{Feedback em tempo real} & \textbf{Limitação frente ao Dança~AI} \\
+\hline
+TransCNN-DSSS~\cite{Qu2024} & Servidor (GPU) & Qualidade do movimento
+(acurácia, fluidez, expressividade) & Não & Arquitetura pesada, sem viabilidade
+móvel \\
+DanceFormer~\cite{danceformer} & Servidor de borda dedicado & Análise de dança em
+tempo real & Sim (35,2~ms) & Depende de infraestrutura de borda externa \\
+Coaching baseado em pose~\cite{stanford_ai_dance_coaching} & Protótipo de
+pesquisa & Acurácia de execução motora & Sim & Sem empacotamento como aplicativo
+autônomo \\
+MobiPose~\cite{zhang2020mobipose} & \textit{Smartphone} & Estimativa de pose
+multipessoa & Sim & Sem avaliação biomecânica ou de qualidade \\
+V-VIPE~\cite{levy2024v} & Não especificado & Representação de pose invariante ao
+ponto de vista & Não & Componente isolado, sem \textit{pipeline} completo \\
+Dynamic Dance Warping~\cite{dynamic_dance_warping} & \textit{Offline} &
+Similaridade de sequências via \textit{Dynamic Time Warping} (DTW) & Não & Algoritmo de comparação, sem
+integração móvel \\
+\textbf{Dança~AI (este trabalho)} & \textbf{\textit{Smartphone}} &
+\textbf{Peso, postura, ritmo e seis passos} & \textbf{Sim} & --- \\
+\hline
+\end{tabular}
+\end{table*}
+
+% =============================================================================
+\section{Metodologia}
+\label{sec:metodologia}
+
+\subsection{Etapas do Desenvolvimento}
+\label{sub:etapas}
+
+O sistema foi desenvolvido de forma incremental entre março e novembro de 2026,
+em ciclos nos quais cada versão era experimentada pelos próprios autores,
+instrutores de forró universitário, antes de se passar à etapa seguinte. A
+Fig.~\ref{fig:linha_tempo} resume a trajetória.
+
+Para verificar a viabilidade da proposta, foi construído primeiro um protótipo
+em Python, executado em computador, que combinava a captura da \textit{webcam}
+por OpenCV, a estimativa de pose pelo MediaPipe e a reprodução de uma música
+cujo andamento era informado manualmente. O protótipo julgava cada pisada pela
+contagem dos tempos do compasso, indicando se o praticante havia pisado no
+primeiro, no segundo ou no terceiro tempo, ou na pausa. O experimento mostrou que
+a troca de perna de apoio podia ser detectada a partir dos pontos corporais
+estimados, mas também expôs as limitações que orientaram as versões seguintes,
+discutidas na Seção~\ref{sub:decisoes}.
+
+A segunda etapa foi a migração para Android nativo, com captura pela CameraX,
+estimativa de pose no dispositivo, cálculo da transferência de peso e de ângulos
+articulares e alternância entre as câmeras frontal e traseira. A interface foi
+construída em seguida, também em etapas: primeiro um sistema de design com
+cores, tipografia e componentes reutilizáveis; depois a navegação e as telas,
+alimentadas por dados simulados, o que permitiu validar o fluxo de uso antes de
+os módulos de análise estarem prontos; e, por fim, a integração da tela de treino
+com a câmera. Os dados simulados foram substituídos por persistência real à
+medida que cada módulo passou a produzir medições.
+
+Paralelamente, o aplicativo recebeu instrumentação voltada à calibração: um
+painel de depuração que exibia ao vivo as coordenadas dos pontos corporais e as
+grandezas usadas pelas regras, e um comando que registrava instantâneos dessas
+coordenadas. Criada para ajustar limiares, essa instrumentação tornou-se a base
+do protocolo de coleta de dados (Seção~\ref{sub:coleta}). As etapas finais
+acrescentaram o metrônomo e o julgamento rítmico, a coleta rotulada, os dois
+classificadores, a revisão da avaliação postural, a calibração da marcação de
+peso e a medição de desempenho por sessão.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm]
+\draw[semithick] (0,2) -- (0,-72);
+\foreach \y/\mes/\texto in {
+    0/mar./{Protótipo em Python: \textit{webcam}, MediaPipe e música com andamento fixo},
+    -9/mai./{Migração para Android: pose, transferência de peso e troca de câmera},
+    -18/jun./{Interface sobre dados simulados; primeira avaliação postural},
+    -27/ago./{Metrônomo próprio, julgamento rítmico e persistência local},
+    -36/set./{Primeiro classificador de postura e proposta híbrida},
+    -45/out./{Seletor de rótulo e gravação de trajetórias dos passos},
+    -56/nov./{Classificador dos seis passos, revisão do portão de postura, calibração da marcação de peso, ritmo pela pisada, Desafio sem fim, medição de desempenho e postura híbrida embarcada},
+    -68/dez./{Guia de enquadramento, início automático do metrônomo e índice de sessão derivado das medições}%
+}{
+    \fill (0,\y) circle (0.9);
+    \node[font=\scriptsize\bfseries, anchor=east] at (-2.5,\y) {\mes};
+    \node[font=\scriptsize, anchor=west, align=left, text width=68mm] at (2.5,\y) {\texto};
+}
+\end{tikzpicture}
+\caption{Linha do tempo do desenvolvimento, em 2026.}
+\label{fig:linha_tempo}
+\end{figure}
+
+O desenvolvimento divergiu do plano de trabalho em pontos que a
+Tabela~\ref{tab:plano_realizado} resume e que a Seção~\ref{sub:decisoes} discute.
+As divergências decorreram de medições feitas durante a implementação, e não de
+redução de escopo: em cada caso, a abordagem planejada se mostrou inadequada para
+o problema ou foi superada por outra que atende ao mesmo objetivo.
+
+\begin{table}[t]
+\centering
+\caption{Plano de trabalho e implementação}
+\label{tab:plano_realizado}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.6cm}p{4.6cm}}
+\hline
+\textbf{Previsto no plano} & \textbf{Realizado} \\
+\hline
+Validação rítmica pelo intervalo entre batidas & Julgamento por fase de cada
+pisada contra a grade de batidas, sem a pausa como referência \\
+Postura por regras e classificador embarcado & Híbrido embarcado: regras para
+ombro caído e inclinação; ombros à frente decidido pelo classificador \\
+Classificador dos seis passos com acurácia acima de 85\% & 0,93 por janela e
+0,98 por gravação entre participantes; modos Livre e Desafio \\
+DTW com \textit{templates} de instrutor & Não implementado; a identificação
+coube ao classificador, e a avaliação de qualidade por DTW foi adiada \\
+Aumento de dados e quantização em inteiros de 8 bits & Não adotados: validação
+entre participantes sem dados sintéticos e modelos em ponto flutuante de 32 bits
+(Seção~\ref{sub:embarque}) \\
+Medição de latência em dois aparelhos & Medidor de desempenho por sessão;
+17 sessões registradas em dois aparelhos \\
+Calibração dos limiares com praticantes & Marcação de peso calibrada sobre
+gravações; limiar de ombros à frente calibrado em validação cruzada; tolerância
+rítmica ainda a calibrar \\
+% >>> PENDENTE-FELIPE-01 (1/7): situação dos testes com usuários.
+Testes com usuários e escala SUS & \pendente{FELIPE-01: situação na entrega} \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Arquitetura do Sistema}
+\label{sub:arquitetura}
+
+O Dança~AI foi implementado como aplicativo Android nativo em Kotlin, com
+interface em Jetpack Compose, e executa toda a inferência no próprio
+dispositivo. O aparelho fica apoiado em um suporte, voltado para o praticante a
+cerca de 2~m de distância. A Fig.~\ref{fig:arquitetura} resume o fluxo de dados:
+a câmera entrega quadros ao estimador de pose; os pontos corporais estimados
+alimentam os módulos de postura, de identificação de passos, de transferência
+de peso e de ritmo, que compara o instante em que cada pé pousa com a grade de
+batidas de um metrônomo próprio; e as saídas dos módulos produzem o
+feedback visual exibido durante o treino e as métricas gravadas ao fim da sessão.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    x=1mm, y=1mm,
+    bloco/.style={draw, rounded corners=1pt, align=center, font=\scriptsize,
+                  minimum height=8mm, inner sep=1.5pt},
+    seta/.style={-{Stealth[length=1.8mm]}, semithick}
+]
+\node[bloco, minimum width=34mm] (cam)  at (0,0)    {Câmera\\(CameraX, \texttt{ImageAnalysis})};
+\node[bloco, minimum width=40mm] (pose) at (0,-13)  {MediaPipe Pose Landmarker\\(BlazePose \textit{lite}, GPU/CPU)};
+\node[bloco, minimum width=30mm] (lm)   at (0,-26)  {33 pontos corporais\\$(x, y, z)$ e visibilidade};
+\node[bloco, minimum width=19mm] (met)  at (31,-26) {Metrônomo\\(\texttt{AudioTrack})};
+\node[bloco, minimum width=19mm] (pos)  at (-31,-41) {Postura\\(híbrida)};
+\node[bloco, minimum width=19mm] (pas)  at (-10.5,-41) {Passos\\(TFLite)};
+\node[bloco, minimum width=19mm] (peso) at (10.5,-41) {Transferência\\de peso};
+\node[bloco, minimum width=19mm] (rit)  at (31,-41)  {Ritmo\\(pisadas)};
+\node[bloco, minimum width=83mm] (fb)   at (0,-56)   {Feedback visual (esqueleto sobreposto e indicadores)\\e métricas da sessão (Room)};
+\draw[seta] (cam) -- (pose);
+\draw[seta] (pose) -- (lm);
+\draw[seta] (lm.south) -- (pos.north);
+\draw[seta] (lm.south) -- (pas.north);
+\draw[seta] (lm.south) -- (peso.north);
+\draw[seta] (met) -- (rit);
+\draw[seta] (lm.south) -- (rit.north west);
+\draw[seta] (pos.south)  -- (pos.south  |- fb.north);
+\draw[seta] (pas.south)  -- (pas.south  |- fb.north);
+\draw[seta] (peso.south) -- (peso.south |- fb.north);
+\draw[seta] (rit.south)  -- (rit.south  |- fb.north);
+\end{tikzpicture}
+\caption{Fluxo de dados do Dança~AI. Todos os estágios são executados no
+\textit{smartphone}. A postura combina regras geométricas e um classificador
+em TensorFlow Lite; o ritmo recebe os pousos dos pés, detectados pela trajetória
+dos tornozelos, e as batidas do metrônomo.}
+\label{fig:arquitetura}
+\end{figure}
+
+\subsection{Captura e Estimativa de Pose}
+\label{sub:captura}
+
+A captura usa o caso de uso \texttt{ImageAnalysis} da biblioteca CameraX com a
+estratégia de contrapressão que mantém apenas o quadro mais recente: se um quadro
+chega antes de o anterior terminar de ser processado, o anterior é descartado, o
+que impede o acúmulo de atraso entre a imagem e o feedback. Cada quadro é
+processado pelo MediaPipe Pose Landmarker~\cite{lugaresi2019mediapipe} com o
+modelo BlazePose \textit{lite}~\cite{bazarevsky2020blazeposeondevicerealtimebody},
+em modo de transmissão contínua, com aceleração por GPU e retorno automático à
+CPU quando o delegado não está disponível~\cite{lee2019ondevice}. Os limiares de
+confiança de detecção, de presença e de rastreamento foram fixados em 0,5. Cada
+resultado carrega o instante de captura do quadro, e não o de conclusão da
+inferência, na mesma base de tempo usada pelo metrônomo, o que permite comparar
+eventos de áudio e de vídeo sem conversão de relógios e retira a latência do
+estimador da medição rítmica.
+
+Um guia de enquadramento avalia cada quadro por três critérios. O primeiro é o
+corpo completo, que exige visibilidade de pelo menos 0,6 no nariz, nos ombros,
+nos quadris, nos joelhos, nos tornozelos e nas pontas dos pés. O segundo é a
+distância, medida pelo intervalo vertical entre o ponto médio dos ombros e o
+dos tornozelos, em fração da altura da imagem. O terceiro é a centralização,
+que exige o ponto médio de ombros e quadris entre 30\% e 70\% da largura. A
+métrica de distância usa ombros e tornozelos, e não nariz e pés, porque esses
+são os pontos que o estimador localiza com mais estabilidade, e a janela foi
+tirada das próprias gravações do conjunto de passos, em vez de arbitrada: o
+% >>> PENDENTE-FELIPE-04 (1/2): estas são as 50 gravações usadas em CameraGuide.kt;
+% conferir a coerência com o total de gravações citado em sub:coleta.
+intervalo de 0,20 a 0,38, próximo dos decis observados, é tratado como ideal, e
+valores fora de 0,18 a 0,42 pedem que o praticante se aproxime ou se afaste.
+Como o limiar ótimo da diferença de profundidade varia com a distância
+(Seção~\ref{sub:res_postura}), o guia restringe o uso à faixa de distâncias em
+que os dados de treino foram gravados. A janela é fração da altura do quadro e,
+portanto, vale para o aparelho na vertical, como nas coletas. Os limiares do
+guia são cobertos por testes de unidade com casos de corpo incompleto,
+praticante perto, longe e fora do centro, além dos dois decis da distribuição
+medida, que devem ser aceitos.
+
+\subsection{Transferência de Peso}
+\label{sub:peso}
+
+O módulo usa os pontos do quadril e dos tornozelos. Sejam $\bar{x}_q$ a abscissa
+do centro do quadril e $x_{tE}$, $x_{tD}$ as abscissas dos tornozelos esquerdo e
+direito. A razão
+\begin{equation}
+    r = \frac{d_D}{d_E + d_D}, \qquad d_E = |\bar{x}_q - x_{tE}|,\;
+    d_D = |\bar{x}_q - x_{tD}|,
+    \label{eq:razao_peso}
+\end{equation}
+vale 1 quando o quadril está sobre o tornozelo esquerdo e 0 quando está sobre o
+direito. A razão é suavizada por média móvel exponencial com fator dependente do
+intervalo real $\Delta t_k$ entre quadros,
+\begin{equation}
+    \tilde{r}_k = \tilde{r}_{k-1} + \alpha_k\,(r_k - \tilde{r}_{k-1}), \qquad
+    \alpha_k = 1 - e^{-\Delta t_k/\tau},
+    \label{eq:ema}
+\end{equation}
+com $\tau = 77$~ms, valor que reproduz $\alpha = 0{,}35$ a 30 quadros por segundo.
+A formulação pela constante de tempo torna a suavização independente da taxa de
+quadros do aparelho.
+
+O apoio é decidido por uma máquina de estados, e não quadro a quadro. A razão
+suavizada acima de 0,55 indica apoio esquerdo, abaixo de 0,45 indica apoio
+direito, e a faixa intermediária é neutra, com histerese de 0,03 nas fronteiras.
+Um novo estado só é confirmado depois de permanecer estável por 30~ms, no caso de
+uma perna, ou por 300~ms, no caso do neutro, e o instante atribuído à troca é o
+início do candidato, para que a confirmação não atrase o julgamento rítmico.
+Cada mudança para um apoio não neutro é registrada como troca de perna; como o
+passo alterna as pernas, o retorno ao mesmo apoio da troca anterior, sem passagem
+pelo outro, é contado como erro de alternância e sinalizado na tela por 2~s.
+Durante o tempo de pausa do compasso, as trocas não são avaliadas. As primeiras
+versões do módulo desempatavam a faixa neutra pela diferença de profundidade
+entre os tornozelos; na versão final esse desempate está desligado. A
+Fig.~\ref{fig:maquina_peso} resume as transições.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    x=1mm, y=1mm,
+    estado/.style={draw, circle, minimum size=10mm, font=\small\bfseries},
+    seta/.style={-{Stealth[length=1.6mm]}, semithick},
+    rot/.style={font=\tiny, fill=white, inner sep=0.8pt}
+]
+\node[estado] (E) at (-27,0) {E};
+\node[estado] (N) at (0,0)   {N};
+\node[estado] (D) at (27,0)  {D};
+\draw[seta] (N) to[bend right=30] node[rot, above] {$\tilde r>0{,}55$; 30~ms} (E);
+\draw[seta] (E) to[bend right=30] node[rot, below] {$0{,}45\le\tilde r\le0{,}52$; 300~ms} (N);
+\draw[seta] (N) to[bend left=30] node[rot, above] {$\tilde r<0{,}45$; 30~ms} (D);
+\draw[seta] (D) to[bend left=30] node[rot, below] {$0{,}48\le\tilde r\le0{,}55$; 300~ms} (N);
+\draw[seta] (E) to[bend right=58] node[rot, below] {$\tilde r<0{,}45$; 30~ms} (D);
+\draw[seta] (D) to[bend right=58] node[rot, above] {$\tilde r>0{,}55$; 30~ms} (E);
+\end{tikzpicture}
+\caption{Máquina de estados da marcação de peso sobre a razão suavizada
+$\tilde r$: apoio esquerdo (E), neutro (N) e direito (D). Cada transição exige
+que a condição persista pelo tempo indicado, e a histerese de 0,03 aparece nos
+limites de saída de E (0,52) e de D (0,48). Confirmar a mesma perna da troca
+anterior, depois de um neutro, é contado como erro de alternância.}
+\label{fig:maquina_peso}
+\end{figure}
+
+\subsection{Postura por Regras Geométricas}
+\label{sub:postura_regras}
+
+A avaliação postural usa os ombros e os quadris e só é realizada quando os quatro
+pontos têm visibilidade de ao menos 0,4. Sejam $(x_E, y_E, z_E)$ e
+$(x_D, y_D, z_D)$ os ombros esquerdo e direito, em coordenadas normalizadas da
+imagem, $s = |x_D - x_E|$ a largura aparente dos ombros e $\ell_t$ o comprimento
+do tronco, isto é, a distância no plano da imagem entre os pontos médios dos
+ombros e dos quadris. O nivelamento é medido pelo ângulo da linha dos ombros com
+a horizontal,
+\begin{equation}
+    \theta_o = \arctan\frac{|y_E - y_D|}{|x_D - x_E|},
+    \label{eq:nivel_ombros}
+\end{equation}
+e $\theta_o > 5^\circ$ indica ombro esquerdo ou direito caído, conforme o lado
+mais baixo. A inclinação lateral do tronco é o ângulo do segmento entre os
+pontos médios do quadril e dos ombros com a vertical,
+\begin{equation}
+    \varphi = \operatorname{atan2}\!\left(\bar{x}_o - \bar{x}_q,\;
+    \bar{y}_q - \bar{y}_o\right),
+    \label{eq:inclinacao}
+\end{equation}
+e $|\varphi| > 10^\circ$ indica tronco inclinado para o lado correspondente.
+Essa regra só é aplicada em vista frontal, decidida pela razão
+\begin{equation}
+    \rho = \frac{s}{\ell_t} \geq 0{,}60,
+    \label{eq:portao}
+\end{equation}
+que cancela a distância à câmera e a estatura e mede apenas a orientação do
+corpo. O valor 0,60 fica logo abaixo da menor razão observada, 0,658, em 2.387
+quadros de balanço, base~1 e base~2, passos sem rotação e, portanto, frontais por
+construção; com ele, nenhum quadro comprovadamente frontal é rejeitado e 40\% dos
+quadros de giro o são.
+
+Versões anteriores avaliavam também a projeção dos ombros à frente pela diferença
+de profundidade entre ombros e quadril, normalizada pela largura dos ombros,
+\begin{equation}
+    \Delta z = \frac{\bar{z}_o - \bar{z}_q}{s},
+    \label{eq:zdiff}
+\end{equation}
+em que $\bar{z}_o$ e $\bar{z}_q$ são as profundidades médias estimadas de ombros
+e quadris. Essa regra foi retirada pelos motivos apresentados na
+Seção~\ref{sub:res_postura}, e o desvio passou a ser decidido pelo classificador
+da Seção~\ref{sub:postura_modelo}, que compõe com as regras a avaliação
+híbrida. As regras compõem um avaliador multirrótulo:
+cada desvio é verificado de forma independente, mais de um pode ser sinalizado
+no mesmo quadro, e a postura é considerada correta quando nenhum é detectado.
+Os limiares de 5$^\circ$ para o ombro caído e de 10$^\circ$ para a inclinação
+lateral foram ajustados em testes com o próprio aplicativo e definidos por
+critério de instrutor, com o objetivo de sinalizar desvios perceptíveis na
+prática da dança sem acusar as oscilações naturais de uma postura correta em
+movimento; não houve calibração com praticantes.
+
+\subsection{Ritmo}
+\label{sub:ritmo}
+
+A referência rítmica é um metrônomo gerado pelo próprio aplicativo, e não uma
+música, para que a grade de batidas seja conhecida exatamente
+(Seção~\ref{sub:decisoes}). O metrônomo foi implementado sobre a API
+\texttt{AudioTrack} do Android, a 44{,}1~kHz, com andamento configurável entre 60
+e 200 batidas por minuto e dois padrões de compasso: quatro tempos regulares ou
+três tempos e pausa, em que o quarto tempo, correspondente à pausa do forró,
+recebe um clique de timbre distinto. Os cliques são sintetizados no próprio
+aplicativo, sem arquivos de áudio. As batidas são agendadas em número de amostras
+de áudio, e não por temporizadores do sistema, de modo que a própria posição de
+reprodução funciona como relógio e não há deriva acumulada. Como cada clique é
+escrito no \textit{buffer} até cerca de 250~ms antes de ser reproduzido, o
+instante em que a batida se torna audível é estimado pela distância entre a
+amostra do clique e a posição corrente de reprodução. Por padrão, o metrônomo
+entra sozinho ao abrir a tela de treino, precedido por uma contagem regressiva
+de 5~s, com um bipe por segundo, porque de longe o número na tela não é
+legível; a contagem dá tempo de se afastar do aparelho até o corpo inteiro
+caber no quadro, e um toque durante ela a cancela. A sessão passa a medir
+apenas no fim da contagem, de modo que os segundos de deslocamento até a
+posição de treino, com posturas e trocas de apoio que não pertencem à dança,
+não entram nas proporções de nenhum módulo. Quando o início automático é
+desligado na configuração, o praticante liga o metrônomo na tela de treino e a
+medição começa com a abertura da tela, já que se presume que ele está
+posicionado. O julgamento rítmico e o modo Desafio só começam com a primeira
+batida.
+
+O evento julgado é o pouso de cada pé, e não a troca de perna de apoio do
+módulo de peso, que se mostrou atrasada e incompleta para esse fim
+(Seção~\ref{sub:decisoes}). A velocidade de cada tornozelo é medida em
+comprimentos de perna por segundo, para não depender da distância à câmera,
+pela diferença de posição em uma janela de 100~ms, sobre posições suavizadas
+com constante de tempo de 40~ms; a janela, e não a diferença entre quadros
+vizinhos, evita que o tremor do estimador, dividido por 33~ms a 30 quadros por
+segundo, se aproxime do limiar de parada. Um movimento começa quando a
+velocidade passa de 1,0 e termina quando cai abaixo de 0,6; ele conta como
+pisada se o pico tiver chegado a 1,2 e o deslocamento a 0,03 comprimento de
+perna. O instante do pouso é interpolado no cruzamento do limiar de parada e
+descontado do atraso fixo da própria medida, de meia janela mais a constante de
+suavização; sem esse desconto, um passo sintético terminado em $t$ era datado
+em $t + 89$~ms. Quadros com a perna aparente menor que 0,05 da altura da imagem,
+como quando o corpo sai do quadro, não são julgados, e uma lacuna de mais de
+300~ms entre quadros descarta o movimento em curso.
+
+O julgamento é de fase, e não de contagem. Sejam $t_b$ o instante audível da
+última batida, $T$ o intervalo entre batidas, $t$ o instante de uma pisada e
+$\mathcal{P}$ o conjunto dos índices das batidas de pausa, vazio no padrão de
+quatro tempos. O desvio até a batida de referência mais próxima é
+\begin{equation}
+    \delta = \operatorname*{arg\,min}_{d \in \mathcal{C}} |d|, \qquad
+    \mathcal{C} = \{\, t - t_b - nT \;:\; n \in \mathbb{Z},\ n \notin \mathcal{P} \,\},
+    \label{eq:desvio_ritmo}
+\end{equation}
+e a pisada é considerada no tempo quando $|\delta| \leq \tau_r T$, adiantada quando
+$\delta < -\tau_r T$ e atrasada quando $\delta > \tau_r T$, com $\tau_r = 0{,}15$, o
+que equivale a $\pm 75$~ms a 120 batidas por minuto. A tolerância proporcional ao
+intervalo evita que o critério fique severo demais em andamentos lentos. Medir
+cada pisada até a batida mais próxima torna o método indiferente aos tempos que
+não recebem passo, que uma comparação entre intervalos brutos confundiria com
+atraso. A batida da pausa é excluída das referências: nela não há passo, e uma
+pisada próxima dela é um terceiro tempo atrasado ou um primeiro tempo
+adiantado, que, medidos contra a pausa, sairiam no tempo ou com o sinal do
+desvio trocado. Pisadas ocorridas mais de $2T$ após a última batida
+não são julgadas, o que cobre o caso de o metrônomo ter sido desligado. A
+Fig.~\ref{fig:grade} ilustra o critério.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1mm, y=1mm]
+\foreach \b/\rot in {6/1, 26/2, 46/3}{
+    \fill[green!18] (\b-3,-2) rectangle (\b+3,7);
+}
+\draw[-{Stealth[length=1.6mm]}, semithick] (0,0) -- (80,0)
+    node[right, font=\tiny] {$t$};
+\foreach \b/\rot in {6/1, 26/2, 46/3}{
+    \draw[thick] (\b,-1.5) -- (\b,4);
+    \node[font=\tiny, above] at (\b,7) {\rot};
+}
+\draw[thick, orange] (66,-1.5) -- (66,4);
+\node[font=\tiny, above, orange] at (66,7) {Pausa};
+\draw[<->, very thin] (6,-4) -- (26,-4) node[midway, below, font=\tiny] {$T$};
+\draw[<->, very thin] (43,-4) -- (49,-4) node[midway, below, font=\tiny] {$2\tau_r T$};
+\fill[green!50!black] (7.5,1.5) circle (1);
+\node[font=\tiny, align=center] at (11,12) {no tempo};
+\fill[orange] (20,1.5) circle (1);
+\node[font=\tiny, align=center] at (20,12) {adiantado};
+\fill[red!70!black] (52.5,1.5) circle (1);
+\node[font=\tiny, align=center] at (54,12) {atrasado};
+\end{tikzpicture}
+\caption{Critério rítmico. Cada pisada (círculos) é medida até a batida de
+referência mais próxima (traços pretos): dentro da faixa de $\pm\tau_r T$
+(sombreada) está no tempo; antes dela, adiantada; depois, atrasada. A batida de
+pausa, em laranja, não recebe passo e não serve de referência: uma pisada
+próxima dela é medida até o terceiro tempo ou até o primeiro do compasso
+seguinte.}
+\label{fig:grade}
+\end{figure}
+
+\subsection{Coleta e Rotulagem de Dados}
+\label{sub:coleta}
+
+Os dados de treinamento foram coletados no próprio aplicativo, com aprovação do
+Comitê de Ética em Pesquisa da UNIFEI, e todos os participantes assinaram um
+termo de consentimento livre e esclarecido antes da coleta. Na
+tela de treino, um seletor define o rótulo da captura no momento em que ela é
+feita, composto pelo assunto (postura correta, ombro esquerdo caído, ombro
+direito caído, ombros à frente ou um dos seis passos do forró), pelo ângulo da
+câmera (frente, lado esquerdo, lado direito ou costas) e, nas coletas mais
+recentes, por um código opaco e sequencial do participante. O ângulo é
+registrado como campo próprio porque a mesma postura produz coordenadas de
+natureza diferente de frente e de perfil. Cada captura registra as coordenadas
+de onze pontos corporais (nariz, orelhas, ombros, quadris, joelhos e tornozelos),
+totalizando 33 valores, além de três grandezas derivadas usadas pelas regras.
+
+As capturas de postura são instantâneas ou contínuas. No modo contínuo, armado
+com o metrônomo tocando, o aplicativo aguarda o início do compasso seguinte e
+registra uma captura em cada tempo. Para os passos, que se distinguem pela
+trajetória e não por uma pose isolada, o aplicativo grava sequências a 10~Hz, com
+duração máxima de 30~s, registrando o índice e o tempo decorrido de cada amostra
+para que quadros sem pessoa no enquadramento apareçam como lacunas.
+
+Apenas coordenadas são registradas, sem imagens ou vídeos. Durante a coleta, as
+linhas foram enviadas a uma planilha por um serviço web, em um contrato de
+38 colunas; todo metadado novo das capturas, como ângulo, posição no compasso,
+participante e índice de gravação, foi incorporado ao campo de rótulo para não
+alterar esse contrato. A exceção são as métricas de desempenho da
+Seção~\ref{sub:medicao}, que ocupam nove colunas próprias a partir da 39ª e
+são marcadas por um rótulo reservado, descartado pelos \textit{scripts} de
+treino. A inferência do aplicativo não depende desse envio, e uma falha de rede
+não interrompe a sessão. Todo esse aparato --- seletor de rótulo, comandos de
+captura e envio --- só existe com o modo coleta ligado no perfil; com ele
+desligado, que é o padrão, a tela de treino não exibe nenhum controle de coleta e
+nenhum dado sai do aparelho, nem as métricas de desempenho. Os dados corporais e os modelos derivados deles não são
+publicados no repositório do projeto. O conjunto de postura reuniu 815 capturas
+de oito participantes, em três datas, com a
+distribuição da Tabela~\ref{tab:dataset_postura}; o desenho da coleta induziu um
+desvio por vez, e as classes ficaram equilibradas. As capturas de 04/11 já
+registram o ângulo da câmera, todas de frente, e as anteriores não têm esse
+campo.
+% >>> PENDENTE-FELIPE-04 (2/2): confirmar 44 ou 50 gravações de passos.
+O conjunto de passos reuniu 44 gravações de sete participantes, coletadas
+em uma única data e descritas na Seção~\ref{sub:passos}. \pendente{FELIPE-04:
+confirmar 44 ou 50 gravações; o guia de enquadramento usou 50} Coletas posteriores a
+04/11 não entraram nas análises aqui relatadas.
+
+\begin{table}[t]
+\centering
+\caption{Capturas de postura por data e rótulo}
+\label{tab:dataset_postura}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccccc}
+\hline
+\textbf{Data} & \textbf{Correta} & \textbf{OE} & \textbf{OD} & \textbf{OF} &
+\textbf{Total} \\
+\hline
+28/08/2026 & 25 & 24 & 24 & 24 & 97 \\
+02/09/2026 & 39 & 39 & 40 & 40 & 158 \\
+04/11/2026 & 141 & 139 & 140 & 140 & 560 \\
+\hline
+Total & 205 & 202 & 204 & 204 & 815 \\
+\hline
+\multicolumn{6}{p{0.92\columnwidth}}{\footnotesize OE e OD: ombro esquerdo e
+direito caídos; OF: ombros à frente.}\\
+\end{tabular}
+\end{table}
+
+\subsection{Armazenamento Local}
+\label{sub:persistencia}
+
+O aplicativo mantém três armazenamentos locais, com papéis distintos, e nenhum
+deles sai do aparelho: um banco relacional para o histórico de sessões, um
+repositório de preferências para o perfil e um arquivo de preferências simples
+para o último andamento do metrônomo.
+
+O histórico fica em um banco SQLite acessado pela biblioteca Room, com uma única
+tabela, \texttt{sessions}, cujas colunas estão na Tabela~\ref{tab:sessions}. A
+tabela não tem coluna de pontuação: ela guarda as medições brutas de cada módulo
+--- contagens de quadros, de trocas de perna, de julgamentos rítmicos e de
+acertos e erros no Desafio --- das
+quais as proporções exibidas são derivadas na leitura. O índice de cada módulo,
+de 0 a 100, é a própria proporção medida reescalada: quadros em postura correta,
+trocas de peso corretas, pisadas no tempo e acertos no Desafio. O módulo fica sem
+índice quando não mediu nada na sessão, e no modo Livre, que não cobra passos. O
+índice total é a média simples dos módulos que mediram, e a interface declara
+que o peso de cada módulo ainda será definido após a calibração com
+praticantes. Nenhuma ponderação nova foi introduzida, e o número é exibido sem
+cor por faixa, porque limiares de cor seriam uma ponderação sem fórmula que os
+sustente. Como o índice é calculado na leitura, ele vale também para as sessões
+gravadas antes de existir, e a ponderação calibrada poderá ser aplicada
+retroativamente da mesma forma. As sessões gravadas antes de a medição passar a
+começar no fim da contagem regressiva (Seção~\ref{sub:ritmo}) incluem os
+segundos de deslocamento até a posição de treino e, por isso, tendem a
+proporções ligeiramente menores que as posteriores; não há como separá-los
+depois, e o histórico foi mantido como medido. As contagens de desvio
+postural são gravadas como texto no formato \texttt{NOME:n;NOME:n}, em que
+\texttt{NOME} é o identificador da constante do desvio, e não o texto exibido ao
+usuário; assim, reescrever uma mensagem não invalida o histórico, e um
+identificador desconhecido na leitura é descartado em vez de interromper a
+consulta. O padrão de compasso também é gravado pelo nome. As demais métricas são
+desdobradas em colunas escalares, sem serialização em formato estruturado.
+
+\begin{table}[t]
+\centering
+\caption{Colunas da tabela \texttt{sessions}}
+\label{tab:sessions}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.5cm}p{1.2cm}p{3.4cm}}
+\hline
+\textbf{Coluna} & \textbf{Tipo} & \textbf{Conteúdo} \\
+\hline
+\texttt{id} & inteiro & chave primária automática \\
+\texttt{styleId} & texto & estilo de dança \\
+\texttt{startedAtEpochMs} & inteiro & início da sessão \\
+\texttt{plannedDurationSec} & inteiro & duração escolhida \\
+\texttt{actualDurationSec} & inteiro & duração efetiva \\
+\texttt{bpm}, \texttt{beatPattern} & int./texto & andamento e compasso \\
+\texttt{poseFrames} & inteiro & quadros com pose válida \\
+\texttt{goodPostureFrames} & inteiro & quadros com postura correta \\
+\texttt{postureIssuesCsv} & texto & contagem por desvio \\
+\texttt{correctTransitions} & inteiro & trocas de perna corretas \\
+\texttt{errorTransitions} & inteiro & erros de alternância \\
+\texttt{rhythmOnTime}, \texttt{rhythmEarly}, \texttt{rhythmLate} & inteiro &
+pisadas no tempo, adiantadas e atrasadas \\
+\texttt{rhythmAbsOffsetSumMs} & inteiro & soma dos desvios absolutos \\
+\texttt{rhythmIntervalSumMs}, \texttt{rhythmIntervalCount} & inteiro & soma e
+número de intervalos entre pisadas \\
+\texttt{movementMode} & texto & modo do módulo de passos \\
+\texttt{movementHits}, \texttt{movementMisses} & inteiro & acertos e erros no
+Desafio \\
+\hline
+\end{tabular}
+\end{table}
+
+O acesso ao banco passa por cinco operações: a observação reativa de todas as
+sessões em ordem decrescente de início, que alimenta as telas inicial, de
+histórico e de perfil; a busca da sessão imediatamente anterior a uma data, base
+das comparações; a busca por identificador; a inserção, que devolve o
+identificador gerado; e a exclusão de todo o histórico. A
+Fig.~\ref{fig:persistencia} mostra o fluxo. Durante o treino, um acumulador
+recebe a avaliação postural de cada quadro, o estado do módulo de peso e os
+julgamentos rítmicos; quadros sem pose válida ficam fora do denominador, para que
+sair do enquadramento não conte como postura incorreta. Ao encerrar, o
+acumulador entrega um instantâneo das contagens, que um repositório converte em
+registro e insere no banco; em seguida, o registro e a sessão anterior são lidos
+para a tela de resultado. As telas nunca acessam o banco diretamente: consomem
+fluxos reativos do repositório, que derivam proporções, a sequência de dias
+consecutivos de treino, o estilo mais treinado e o espaço ocupado, calculado
+como a soma do arquivo do banco e dos seus arquivos auxiliares de registro
+antecipado, que podem superar o próprio banco.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    x=1mm, y=1mm,
+    bloco/.style={draw, rounded corners=1pt, align=center, font=\scriptsize,
+                  minimum height=7mm, inner sep=1.5pt},
+    seta/.style={-{Stealth[length=1.6mm]}, semithick}
+]
+\node[bloco, minimum width=40mm] (ac)  at (0,0)    {Treino: acumulador da sessão};
+\node[bloco, minimum width=40mm] (vm)  at (0,-12)  {Controlador da sessão};
+\node[bloco, minimum width=40mm] (rep) at (0,-24)  {Repositório de sessões};
+\node[bloco, minimum width=26mm] (db)  at (-27,-37) {Room\\(\texttt{sessions})};
+\node[bloco, minimum width=26mm] (ds)  at (27,-37)  {DataStore\\(perfil)};
+\node[bloco, minimum width=80mm] (ui)  at (0,-50)  {Resultado $\cdot$ Histórico $\cdot$ Detalhe $\cdot$ Início $\cdot$ Perfil};
+\draw[seta] (ac) -- node[right, font=\tiny] {instantâneo ao encerrar} (vm);
+\draw[seta] (vm) -- node[right, font=\tiny] {gravar sessão} (rep);
+\draw[seta] (rep.south west) -- node[left, font=\tiny] {inserir} (db.north);
+\draw[seta] (db.north east) to[bend right=15] node[right, font=\tiny] {observar} (rep.south);
+\draw[seta] (ds.north) -- (rep.south east);
+\draw[seta] (rep.south) -- node[right, font=\tiny, pos=0.55] {fluxos reativos} (ui.north);
+\end{tikzpicture}
+\caption{Fluxo das medições de uma sessão até o armazenamento e as telas. As
+telas consomem apenas os fluxos do repositório.}
+\label{fig:persistencia}
+\end{figure}
+
+Na comparação entre uma sessão e a anterior, as proporções são confrontadas em
+pontos percentuais, e não em variação relativa, que exageraria as mudanças quando
+a base é pequena. A exclusão do histórico, única ação irreversível do aplicativo,
+exige confirmação. As preferências do perfil ficam em um repositório de chaves e
+valores, e o último andamento do metrônomo, em um arquivo de preferências
+próprio, lido ao abrir a configuração da sessão (Tabela~\ref{tab:preferencias}).
+O esquema do banco está na segunda versão. A migração que acrescentou as três
+colunas do módulo de passos é aditiva: recriar a tabela apagaria o histórico do
+aparelho, que é o único lugar onde as sessões existem. Os valores padrão fazem
+toda sessão gravada antes dela ler modo vazio e placar zero, que é como a tela
+de resultado reconhece que o módulo não mediu aquela sessão e mostra um traço
+em vez de 0\%. A agregação, a serialização e o
+acumulador são cobertos por 27 testes de unidade, entre eles casos de sequência
+de dias com lacunas, de dois treinos no mesmo dia e de identificadores de desvio
+desconhecidos.
+
+\begin{table}[t]
+\centering
+\caption{Preferências persistidas fora do banco}
+\label{tab:preferencias}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{2.8cm}p{1.6cm}p{3.7cm}}
+\hline
+\textbf{Chave} & \textbf{Padrão} & \textbf{Uso} \\
+\hline
+\texttt{name}, \texttt{level} & vazio, intermediário & identificação no perfil \\
+\texttt{onboarding\_done} & falso & exibição da apresentação inicial \\
+\texttt{collect\_mode} & falso & exibição do aparato de coleta no treino \\
+\texttt{collect\_participant} & 0 & código do participante na coleta \\
+\texttt{bpm} (arquivo próprio) & 120 & último andamento do metrônomo \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Interface do Usuário}
+\label{sub:interface}
+
+A interface foi construída em Jetpack Compose e organizada em oito telas,
+ligadas conforme a Fig.~\ref{fig:navegacao}. No primeiro uso, uma apresentação
+em três passos mostra a proposta do aplicativo, explica o posicionamento da
+câmera e registra o nome e o nível do praticante. Em seguida, três abas fixas
+dão acesso ao início, ao histórico e ao perfil. Um treino percorre sempre a
+mesma sequência: configuração da sessão, treino e resultado. Depois do
+resultado não é possível voltar ao treino; o praticante retorna ao início ou
+inicia uma nova sessão. As sessões do histórico abrem uma tela de detalhe que
+reaproveita os componentes do resultado.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    x=1mm, y=1mm,
+    tela/.style={draw, rounded corners=1pt, align=center, font=\scriptsize,
+                 minimum height=6.5mm, minimum width=21mm, inner sep=1.5pt},
+    seta/.style={-{Stealth[length=1.6mm]}, semithick}
+]
+\node[tela] (ab)   at (0,0)     {Apresentação (3 passos)};
+\node[tela] (ini)  at (-25,-15) {Início};
+\node[tela] (hist) at (0,-15)   {Histórico};
+\node[tela] (perf) at (25,-15)  {Perfil};
+\node[tela] (det)  at (0,-31)   {Detalhe da sessão};
+\node[tela] (ns)   at (-25,-31) {Nova sessão};
+\node[tela] (tr)   at (-25,-43) {Treino};
+\node[tela] (res)  at (-25,-55) {Resultado};
+\draw[dashed, rounded corners=2pt, gray] (-38,-9.5) rectangle (38,-20.5);
+\node[font=\tiny, gray, anchor=south east] at (38,-9.5) {abas fixas};
+\draw[dashed, rounded corners=2pt, gray] (-37,-25.5) rectangle (-13,-60.5);
+\node[font=\tiny, gray, anchor=north west, align=left] at (-12,-55)
+    {fluxo da sessão:\\ configuração única\\ compartilhada};
+\draw[seta] (ab) -- (ini);
+\draw[seta] (ini) -- (ns);
+\draw[seta] (ns) -- (tr);
+\draw[seta] (tr) -- (res);
+\draw[seta] (res.west) -- ++(-4,0) |- (ini.west);
+\draw[seta] (hist) -- (det);
+\end{tikzpicture}
+\caption{Telas do aplicativo e navegação entre elas. Do resultado, o praticante
+volta ao início ou começa uma nova sessão, sem retornar ao treino encerrado.}
+\label{fig:navegacao}
+\end{figure}
+
+Cada área da interface tem um controlador próprio, que expõe o estado da tela
+como um fluxo observável e recebe dela apenas eventos, como iniciar uma sessão
+ou apagar o histórico. As telas apenas desenham esse estado e não acessam o
+armazenamento, que fica atrás do repositório descrito na
+Seção~\ref{sub:persistencia}. As três telas do fluxo da sessão compartilham um
+único controlador, e é por ele que a configuração escolhida chega ao treino e
+as medições chegam ao resultado. A tela inicial só é montada depois que as
+preferências são lidas, para que o aplicativo não abra na apresentação e salte
+em seguida para o início. As trocas de tela usam transições de 220~ms, com
+esmaecimento e um deslocamento horizontal curto.
+
+A identidade visual parte da logo da Fig.~\ref{fig:marca}: uma figura
+estilizada de dançarino em traço branco sobre um quadrado magenta de cantos
+arredondados. O mesmo desenho vetorial gera o ícone adaptativo do aplicativo,
+inclusive a camada monocromática usada pelos ícones temáticos do Android. A
+interface tem um único tema escuro, construído sobre o Material~3 e estendido
+por um conjunto próprio de cores (\textit{tokens}): três níveis de superfície,
+um acento magenta e três cores de estado, para correto, atenção e erro. Por
+decisão de projeto, a tipografia usa as fontes do sistema, o que dispensa
+empacotar arquivos de fonte, e os números são exibidos em fonte monoespaçada,
+para que os algarismos mantenham a largura quando os valores mudam. Cartões,
+\textit{chips}, botões, barra superior, barra de navegação e gráficos foram
+implementados como componentes reutilizáveis, reunidos em uma galeria de
+pré-visualização que serviu de referência durante a construção das telas.
+
+\begin{figure}[t]
+\centering
+\definecolor{dcafundo}{HTML}{0E0E10}
+\definecolor{dcasup}{HTML}{1B1B1F}
+\definecolor{dcaacento}{HTML}{E91E8C}
+\definecolor{dcabom}{HTML}{34D399}
+\definecolor{dcaatencao}{HTML}{FBBF24}
+\definecolor{dcaerro}{HTML}{F87171}
+\definecolor{dcaesq}{HTML}{40C4FF}
+\definecolor{dcadir}{HTML}{FFB432}
+\begin{tikzpicture}[x=1mm, y=1mm]
+% Logo: quadrado com cantos de 28% do lado e a figura a 62% do lado,
+% reproduzindo o vetor do ícone (grade 24 x 24, eixo y invertido).
+\fill[dcaacento, rounded corners=6.2mm] (0,0) rectangle (22,22);
+\begin{scope}[shift={(4.18,17.82)}, x=0.568mm, y=-0.568mm,
+              line width=1.36mm, line cap=round, line join=round, white]
+    \fill (12,4.5) circle (1.8);
+    \draw (12,6.5) -- (12,12.5);
+    \draw (6,10) -- (12,12.5) -- (18,8);
+    \draw (12,12.5) -- (9,20);
+    \draw (12,12.5) -- (16,20);
+\end{scope}
+\node[anchor=north, font=\small] at (11,-1.5)
+    {\textbf{Dança} \textcolor{dcaacento}{AI}};
+% Paleta
+\foreach \i/\cor/\nome/\hex in {
+    0/dcafundo/Fundo/0E0E10,
+    1/dcasup/Superfície/1B1B1F,
+    2/dcaacento/Acento/E91E8C,
+    3/dcabom/Correto/34D399}{
+    \fill[\cor, draw=gray!60] (28,{19-\i*6.2}) rectangle ++(4.5,4.5);
+    \node[anchor=west, font=\tiny, align=left] at (33.5,{21.25-\i*6.2})
+        {\nome\\ \#\hex};
+}
+\foreach \i/\cor/\nome/\hex in {
+    0/dcaatencao/Atenção/FBBF24,
+    1/dcaerro/Erro/F87171,
+    2/dcaesq/Apoio esquerdo/40C4FF,
+    3/dcadir/Apoio direito/FFB432}{
+    \fill[\cor, draw=gray!60] (56,{19-\i*6.2}) rectangle ++(4.5,4.5);
+    \node[anchor=west, font=\tiny, align=left] at (61.5,{21.25-\i*6.2})
+        {\nome\\ \#\hex};
+}
+\end{tikzpicture}
+\caption{Logo do Dança~AI, reproduzida do vetor do ícone do aplicativo, e
+paleta da interface: superfícies do tema escuro, acento, cores de estado e as
+duas cores que distinguem o apoio esquerdo e o direito no treino.}
+\label{fig:marca}
+\end{figure}
+
+O desenho do feedback durante o treino partiu de uma restrição física: o
+praticante está de pé, em movimento, a cerca de 2~m do aparelho. As mensagens
+foram limitadas a poucas palavras, e cada estado combina cor, ícone e texto. O
+texto fica concentrado no painel sobreposto à imagem; sobre o corpo é desenhado
+apenas o que está ancorado nele: o esqueleto estimado, com os ombros em verde
+ou em vermelho conforme a postura, na forma de sobreposição consolidada na
+literatura~\cite{THARATIPYAKUL2024e36589}. A separação evita dois canais
+concorrentes para a mesma informação. Os conselhos detalhados de correção, como
+manter a linha dos ombros paralela ao chão, aparecem apenas no resultado, quando
+o praticante já parou. A Tabela~\ref{tab:feedback} resume os elementos do
+painel, e a Fig.~\ref{fig:capturas}(a) mostra a tela durante uma sessão. Ao
+abrir o treino, a contagem de 5~s aparece em destaque no centro da tela,
+acompanhada de um bipe por segundo; com o início automático desligado, o
+painel pede que o praticante toque no botão de iniciar e explica que a
+contagem dá tempo de entrar no quadro. Enquanto o enquadramento não é o ideal,
+uma indicação discreta no painel mostra uma única dica de correção, a do
+critério em pior estado, como ``Aproxime-se'' ou ``Centralize um pouco mais'';
+ela não bloqueia a sessão e desaparece quando o enquadramento é atingido, para
+que o guia só se manifeste quando há algo a corrigir.
+
+\begin{table}[t]
+\centering
+\caption{Elementos de feedback na tela de treino}
+\label{tab:feedback}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{1.7cm}p{1.9cm}p{4.6cm}}
+\hline
+\textbf{Módulo} & \textbf{Elemento} & \textbf{Estados exibidos} \\
+\hline
+Peso & indicador de apoio & esquerda (azul), direita (laranja) ou neutro;
+contadores de acertos e erros; aviso de marcação incorreta por 2~s \\
+Postura & faixa de postura e ombros do esqueleto & ``Postura OK'' com ícone
+verde; desvios detectados pelas regras ou pelo classificador, em vermelho;
+aviso quando ninguém está no enquadramento \\
+Enquadra\-mento & indicação no painel & dica única do critério em pior estado
+(corpo completo, distância ou centralização); oculta quando o enquadramento
+é ideal \\
+Ritmo & indicador de tempo & ``No tempo'' em verde; adiantado ou atrasado, com o
+desvio em milissegundos, em laranja \\
+Metrônomo & controle na base & tempo corrente destacado; tique da pausa em
+laranja; andamento ajustável \\
+Passos (Livre) & painel de passos & passo reconhecido, confiança e proporção de
+janelas concordantes \\
+Passos (Desafio) & painel de passos & ``Faça agora'' com o passo pedido; passo
+que o aplicativo está lendo; contagem de acertos e erros, com a cor da última
+tentativa julgada \\
+\hline
+\end{tabular}
+\end{table}
+
+A interface também informa explicitamente o estado do sistema, em vez de deixar
+o praticante interpretar a ausência de resposta~\cite{nielsen1994enhancing}.
+Quando ninguém é detectado, o painel indica que procura o praticante no
+enquadramento; quando a estimativa de pose não está disponível no aparelho, ou
+quando o modelo de passos não está instalado, a tela diz isso e mantém os demais
+módulos em funcionamento; e, ao encerrar, a tela de resultado informa que está
+gravando a sessão antes de exibi-la.
+
+A configuração da sessão (Fig.~\ref{fig:capturas}(b)) reúne o estilo, o
+andamento do metrônomo, ajustável de 60 a 200 batidas por minuto, o tipo de
+batida, com uma explicação de cada padrão, a duração, de 1, 3, 5 ou 10~min, a
+primeira destinada a medições curtas de calibração, o modo do módulo de passos,
+Livre ou Desafio, este como padrão, o interruptor de início automático do
+metrônomo e um diagrama que mostra o celular apoiado em um suporte. A
+orientação de posicionamento não fixa uma distância em metros, que dependeria
+da lente de cada aparelho: pede que o praticante se afaste até o corpo inteiro
+caber no quadro, e um botão abre a tela de ajuste de enquadramento, que mostra a
+imagem da câmera com os três critérios do guia
+(Seção~\ref{sub:captura}) e permite conferir a posição antes de iniciar a
+sessão. O modo é fixado antes de começar porque trocá-lo
+durante a dança zeraria o placar da sessão. O resultado
+(Fig.~\ref{fig:capturas}(c)) apresenta um resumo da sessão, o índice total, uma
+grade com as medições e o índice de cada módulo, a diferença em relação à sessão anterior em pontos
+percentuais, até três pontos a melhorar, derivados dos desvios efetivamente
+contados, os acertos e erros do Desafio, que também aparecem no histórico, e um
+aviso próprio quando nenhuma pose foi reconhecida. A tela inicial mostra o
+último treino e a sequência de dias de prática, e o perfil reúne os dados do
+praticante, o interruptor do modo coleta, o indicador de privacidade e a
+exclusão do histórico.
+
+\begin{figure*}[t]
+\centering
+% >>> PENDENTE-AUTORES-01: capturas de tela (3 pontos nesta figura).
+% Para trocar os marcadores pelas capturas: subir medei1.png, medei2.png e
+% medei3.png no projeto, apagar a linha \fbox{...} de cada coluna e
+% descomentar a linha \includegraphics correspondente.
+\begin{minipage}[t]{0.31\textwidth}
+\centering
+\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
+de treino, com o esqueleto e o painel}}}
+%\includegraphics[width=\linewidth]{medei1.png}
+\\[2pt]{\footnotesize (a) Treino}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\textwidth}
+\centering
+\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
+de nova sessão}}}
+%\includegraphics[width=\linewidth]{medei2.png}
+\\[2pt]{\footnotesize (b) Nova sessão}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.31\textwidth}
+\centering
+\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
+de resultado}}}
+%\includegraphics[width=\linewidth]{medei3.png}
+\\[2pt]{\footnotesize (c) Resultado}
+\end{minipage}
+\caption{Telas do Dança~AI: (a) treino em andamento, com o esqueleto estimado
+sobreposto à imagem e o painel de feedback; (b) configuração da sessão; (c)
+resultado, com as medições de cada módulo.}
+\label{fig:capturas}
+\end{figure*}
+
+\subsection{Identificação de Passos}
+\label{sub:passos}
+
+O conjunto de passos reuniu uma execução de cada um dos seis passos por
+participante, todas de frente para a câmera; um participante gravou o giro em
+linha duas vezes. Das 44 gravações, uma de 2,2~s foi descartada por ter menos de
+5~s, duração inferior a um ciclo completo mesmo no andamento mais lento do
+metrônomo, restando 43 gravações, com 7,4~s a 20,4~s e 5.444 amostras a 10~Hz. A
+identidade de uma gravação é a tripla participante, passo e índice, já que o
+índice reinicia a cada participante. A Tabela~\ref{tab:dataset_passos} resume o
+conjunto: são 546,5~s de dança, e a duração do ciclo de cada passo, estimada do
+próprio sinal por autocorrelação, ficou entre 1,8~s e 4,9~s.
+
+\begin{table}[t]
+\centering
+\caption{Conjunto de passos: gravações válidas, duração, amostras, janelas e
+ciclo estimado}
+\label{tab:dataset_passos}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{lccccc}
+\hline
+\textbf{Passo} & \textbf{Grav.} & \textbf{Duração (s)} & \textbf{Amostras} &
+\textbf{Janelas} & \textbf{Ciclo (s)} \\
+\hline
+Balanço        & 7 & 68,5 (7,4--11,4)   & 681   & 77  & 2,46 \\
+Base~1         & 7 & 86,5 (11,2--15,5)  & 842   & 113 & 4,01 \\
+Base~2         & 7 & 87,7 (10,2--15,5)  & 864   & 115 & 3,96 \\
+Abertura       & 7 & 84,9 (10,0--15,7)  & 859   & 111 & 3,94 \\
+Giro invertido & 7 & 107,3 (12,8--18,0) & 1.081 & 155 & 4,04 \\
+Giro em linha  & 8 & 111,6 (7,5--20,4)  & 1.117 & 153 & 3,83 \\
+\hline
+Total          & 43 & 546,5             & 5.444 & 724 & --- \\
+\hline
+\multicolumn{6}{p{0.95\columnwidth}}{\footnotesize Duração: soma das gravações,
+com a faixa por gravação entre parênteses. Ciclo: média por passo do ciclo
+estimado do sinal.}\\
+\end{tabular}
+\end{table}
+
+De cada amostra são extraídos os 13 sinais da Tabela~\ref{tab:sinais}, todos
+divididos pelo comprimento do tronco $\ell_t$. Essa normalização substituiu a
+divisão pela largura dos ombros, que tende a zero quando o dançarino fica de
+perfil e faz os sinais divergirem justamente nos quadros de rotação. A rotação é
+representada pelo deslocamento horizontal entre os ombros com sinal, e não pelo
+seu módulo, para preservar o sentido do giro.
+
+\begin{table}[t]
+\centering
+\caption{Sinais extraídos por amostra (divididos por $\ell_t$)}
+\label{tab:sinais}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{2.6cm}p{5.6cm}}
+\hline
+\textbf{Sinal} & \textbf{Definição} \\
+\hline
+rotação dos ombros & diferença horizontal entre ombro direito e esquerdo,
+com sinal \\
+rotação do quadril & idem, entre os quadris \\
+abertura dos pés & distância entre os tornozelos \\
+deslocamento dos pés & diferenças horizontal e vertical entre os tornozelos \\
+peso lateral & centro do quadril menos o centro dos pés, na horizontal \\
+altura do quadril & centro dos pés menos o centro do quadril, na vertical \\
+desnível dos joelhos & diferença vertical entre os joelhos \\
+desnível dos ombros & diferença vertical entre os ombros \\
+velocidades & derivadas temporais da rotação dos ombros, da abertura dos pés,
+do peso lateral e da altura do quadril \\
+\hline
+\end{tabular}
+\end{table}
+
+A sequência de sinais é recortada em janelas de duração $L=4{,}5$~s, com uma
+nova janela a cada $h=0{,}5$~s e ocupação mínima de 60\%, o que gerou 724
+janelas. Seja $s$ um dos sinais, amostrado nos instantes $t_1<\dots<t_n$ de uma
+janela iniciada em $t_0$. As velocidades são diferenças divididas pelo intervalo
+real entre amostras, $v_k = (s_k - s_{k-1})/(t_k - t_{k-1})$. A janela é dividida
+nos sub-intervalos
+\begin{equation}
+    I_j = \left[\,t_0 + \tfrac{(j-1)L}{5},\; t_0 + \tfrac{jL}{5}\,\right],
+    \qquad j = 1,\dots,5,
+    \label{eq:subintervalos}
+\end{equation}
+fechados nas duas extremidades, de modo que uma amostra na fronteira pertence aos
+dois vizinhos. De cada sub-intervalo são tomadas a média $\mu_j$ e a amplitude
+$a_j = \max_{I_j} s - \min_{I_j} s$. Sobre a janela inteira são calculados a
+média, o desvio-padrão populacional, a amplitude e a variação total por unidade
+de tempo,
+\begin{equation}
+    \nu = \frac{1}{t_n - t_1}\sum_{k=2}^{n} \left| s_k - s_{k-1} \right|,
+    \label{eq:variacao}
+\end{equation}
+o que resulta em $13 \times 5 \times 2 + 13 \times 4 = 182$ descritores por
+janela. Os sub-intervalos
+preservam a ordem temporal dentro da janela, o que permite representar, por
+exemplo, uma rotação que continua depois da terceira marcação. Quatro estratégias
+de janelamento foram comparadas sob o mesmo protocolo
+(Seção~\ref{sub:res_passos}).
+
+Foram treinados uma \textit{random forest}~\cite{breiman2001random}, usada como
+teto de referência, e três
+redes densas com camada de normalização incorporada ao grafo: um modelo linear,
+uma rede com uma camada oculta de 24 neurônios e uma rede com camadas de 64 e 32
+neurônios, ativação ReLU, \textit{dropout}~\cite{srivastava2014dropout} de 0,2,
+regularização L2 e saída \textit{softmax} de seis classes, com cerca de 14 mil
+parâmetros treináveis. O treinamento usou TensorFlow/Keras~\cite{abadi2016tensorflow},
+o otimizador Adam~\cite{kingma2015adam}, entropia cruzada, até 300 épocas com
+parada antecipada sobre um subconjunto de validação embaralhado e operações
+deterministas. Para compensar a diferença no número de janelas por passo, cada
+classe $c$ recebeu o peso
+\begin{equation}
+    w_c = \frac{N}{K\, N_c},
+    \label{eq:pesos}
+\end{equation}
+em que $N$ é o total de janelas de treino, $K=6$ o número de classes e $N_c$ o
+número de janelas da classe $c$.
+
+A avaliação seguiu a exclusão de um participante por vez~\cite{saeb2017need,
+gholamian2020loso}, com sete dobras~\cite{pedregosa2011scikit}. Sendo $\mathcal{D}_p$
+as janelas do participante $p$ e $f^{(-p)}$ o modelo treinado com todas as demais,
+a acurácia fora da amostra é
+\begin{equation}
+    \mathrm{Acc} = \frac{1}{|\mathcal{D}|} \sum_{p} \sum_{i \in \mathcal{D}_p}
+    \mathbf{1}\!\left[ f^{(-p)}(\mathbf{x}_i) = y_i \right],
+    \label{eq:lopo}
+\end{equation}
+isto é, cada janela é classificada por um modelo que não viu nenhuma gravação
+daquela pessoa. Por classe, a partir da matriz de confusão, foram calculados
+\begin{equation}
+    P_c = \frac{TP_c}{TP_c + FP_c}, \quad
+    R_c = \frac{TP_c}{TP_c + FN_c}, \quad
+    F1_c = \frac{2 P_c R_c}{P_c + R_c},
+    \label{eq:metricas}
+\end{equation}
+e o F1 macro é a média simples dos $F1_c$, que dá o mesmo peso a todas as
+classes~\cite{sokolova2009systematic}. Além da acurácia por janela, foi medida a
+acurácia por gravação, decidida por voto majoritário entre as janelas de cada
+gravação. Entre as três redes, a de duas
+camadas foi escolhida para embarque pelo F1 macro; como a escolha usou as mesmas
+dobras que a medem, há viés de seleção da ordem da diferença entre as
+arquiteturas.
+
+\subsection{Classificador Multirrótulo de Postura}
+\label{sub:postura_modelo}
+
+O classificador de postura usa três detectores binários independentes, um para
+cada desvio coletado: ombro esquerdo caído (OE), ombro direito caído (OD) e
+ombros à frente (OF). A formulação multirrótulo reproduz o uso real, em que
+desvios podem coexistir, e considera a postura correta como o caso em que nenhum
+detector é acionado; ela resultou de duas formulações anteriores, discutidas na
+Seção~\ref{sub:decisoes}. Foram comparados dois conjuntos de atributos: as 33
+coordenadas, transladadas para o centro do quadril e escaladas pela distância
+entre os ombros; e nove atributos geométricos, que incluem as grandezas
+de~\eqref{eq:nivel_ombros}, \eqref{eq:inclinacao} e~\eqref{eq:zdiff}. A
+largura dos ombros, descartada como denominador na identificação de passos por
+colapsar de perfil (Seção~\ref{sub:passos}), é aceitável aqui porque a
+avaliação postural só ocorre em vista frontal, condição imposta pelo portão
+de~\eqref{eq:portao}. Nos dois
+conjuntos entra também o comprimento do tronco, aproximação da distância à
+câmera, para que o modelo possa aprender a correção de perspectiva em vez de
+supô-la constante. Para cada conjunto foram treinados um modelo linear e uma rede
+com uma camada oculta de oito neurônios, ambos com três saídas sigmoides e
+normalização incorporada ao grafo. A validação cruzada agrupou as amostras por
+participante, identificado pelo campo do rótulo ou, nas coletas anteriores a
+ele, por intervalos superiores a 5~min entre capturas, com cortes manuais onde
+duas pessoas foram gravadas em sequência. A contribuição de cada coordenada foi
+estimada por importância por permutação~\cite{breiman2001random}.
+% >>> PENDENTE-FELIPE-05: número de capturas na execução final do treino de postura.
+\pendente{FELIPE-05: informar quantas capturas entraram no treino final do
+classificador de postura}
+
+A comparação por desvio definiu uma arquitetura híbrida, em que cada desvio é
+decidido pela ferramenta que se sai melhor nele. Ombro caído e inclinação
+lateral são ângulos no plano da imagem, que o estimador mede bem, e continuam
+com as regras da Seção~\ref{sub:postura_regras}: uma fórmula fechada e correta
+não tem como ser superada por um modelo que aprende a mesma trigonometria a
+partir de poucos participantes. Ombros à frente dependem da profundidade
+estimada, e são decididos pelo classificador. O modelo exportado mantém as três
+saídas, mas o aplicativo consome apenas a de OF, o que permite trocar quem
+decide cada desvio quando o conjunto de dados crescer, sem novo treino.
+
+A escolha do modelo de OF e do seu limiar de decisão seguiu o ponto de operação
+que será embarcado. Para cada uma das quatro combinações de arquitetura e de
+conjunto de atributos, as probabilidades fora da dobra, em validação cruzada de
+cinco dobras agrupadas por participante, foram varridas em uma grade de
+limiares a partir de 0,05, e cada limiar foi avaliado pelo F-beta com
+$\beta = 2$, que pesa a revocação duas vezes mais que a precisão,
+\begin{equation}
+    F_\beta = \frac{(1+\beta^2)\, P\, R}{\beta^2 P + R},
+    \label{eq:fbeta}
+\end{equation}
+forma numérica da assimetria já assumida no protocolo de avaliação: liberar
+postura incorreta é o erro mais caro para um aplicativo de treino
+(Seção~\ref{sub:avaliacao}). Para que esse peso não degenere em acusar quase
+todas as poses, só são admitidos limiares com precisão acima de 1,5 vez a
+prevalência do desvio, de 0,25. Cada candidato passou pela validação cruzada
+completa com cinco sementes, e a escolha foi feita pela média, com duas
+condições: a diferença emparelhada para o segundo colocado devia superar o seu
+próprio desvio-padrão, e o vencedor devia ser o mesmo em todas as sementes. A
+rede com uma camada oculta de oito neurônios sobre os atributos geométricos
+venceu nas cinco sementes, com diferença emparelhada de $0{,}097 \pm 0{,}015$
+sobre a mesma rede com as coordenadas, e o ponto de operação caiu em 0,25 em
+todas elas. O conjunto de coordenadas teve precisão média (\textit{average
+precision}) maior, 0,431 contra 0,379, isto é, ordena melhor as amostras, mas
+perde no ponto de operação, que é o que se embarca.
+
+A composição segue três regras. Quando faltam pontos ou a visibilidade fica
+abaixo de 0,4, não há veredito, ainda que o modelo devolva uma probabilidade
+com aparência de confiança. O portão de vista frontal~\eqref{eq:portao} vale
+também para o modelo, porque todas as capturas de OF são frontais e, de perfil,
+ele extrapolaria. E o modelo só acrescenta o desvio OF, quando a probabilidade
+passa do limiar calibrado de 0,25, sem remover os desvios das regras. Como a
+escala de probabilidade muda de um treino para outro, trocar o arquivo do
+modelo exige recalibrar o limiar.
+
+\subsection{Embarque dos Classificadores}
+\label{sub:embarque}
+
+A Fig.~\ref{fig:inferencia} mostra a cadeia de inferência do classificador de
+passos no aparelho. O modelo treinado é convertido para TensorFlow Lite em ponto
+flutuante de 32 bits, sem quantização. A quantização para inteiros reduz tamanho
+e custo de inferência ao preço de uma aproximação
+numérica~\cite{jacob2018quantization}; com cerca de 14 mil parâmetros, o ganho
+seria desprezível frente à estimativa de pose que roda no mesmo quadro, e
+manter o formato do treino elimina uma fonte de divergência entre o computador e
+o celular. A normalização dos descritores é uma camada do próprio modelo, de modo
+que o aplicativo não precisa replicar médias e desvios. A ordem dos descritores,
+as classes e o comprimento da janela são exportados em um arquivo de metadados.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    x=1mm, y=1mm,
+    bloco/.style={draw, rounded corners=1pt, align=center, font=\scriptsize,
+                  minimum height=6.5mm, minimum width=70mm, inner sep=1.5pt},
+    seta/.style={-{Stealth[length=1.6mm]}, semithick}
+]
+\node[bloco] (a) at (0,0)   {MediaPipe: 33 pontos por quadro, cerca de 30~Hz};
+\node[bloco] (b) at (0,-10) {Descarte do quadro se faltar algum dos 8 pontos usados};
+\node[bloco] (c) at (0,-20) {13 sinais normalizados pelo comprimento do tronco};
+\node[bloco] (d) at (0,-30) {Reamostragem para 10~Hz; janela de 4,5~s a cada 0,5~s};
+\node[bloco] (e) at (0,-40) {182 descritores, na ordem exportada pelo treino};
+\node[bloco] (f) at (0,-50) {Rede 64--32--6 em TensorFlow Lite (\textit{float32})};
+\node[bloco] (g) at (0,-60) {Voto majoritário entre as 6 últimas janelas};
+\node[bloco] (h) at (0,-70) {Modo Livre (passo atual) ou Desafio (pedido seguinte)};
+\foreach \u/\v in {a/b, b/c, c/d, d/e, e/f, f/g, g/h} \draw[seta] (\u) -- (\v);
+\end{tikzpicture}
+\caption{Cadeia de inferência do classificador de passos no aparelho.}
+\label{fig:inferencia}
+\end{figure}
+
+No aplicativo, cada quadro sem algum dos oito pontos usados é descartado, já que
+um ponto ausente preenchido com zero viraria uma trajetória absurda classificada
+com confiança. Os quadros, entregues pela câmera a cerca de 30~Hz, são
+reamostrados para a grade de 10~Hz do treino antes do cálculo dos descritores:
+toda velocidade e toda amplitude por sub-intervalo depende de quantas amostras
+cabem no intervalo, e um modelo treinado a 10~Hz alimentado a 30~Hz não falha,
+responde outra coisa. A janela só é emitida quando cobre os 4,5~s completos, com
+ocupação mínima de 60\%. Ao carregar o modelo, o aplicativo confere as dimensões
+de entrada e de saída, 182 e 6; se o arquivo estiver ausente ou tiver outra
+forma, o carregamento devolve nulo e a tela informa que o módulo não está
+disponível, em vez de aguardar indefinidamente. Os modelos não acompanham o
+código público, por serem derivados de dados corporais de participantes, e são
+mantidos em repositório privado.
+
+Para garantir que o aplicativo reproduz exatamente os descritores do treino, foi
+adotado um vetor de referência. Um \textit{script} calcula, em precisão dupla, os
+182 descritores de uma trajetória sintética definida por fórmula, e um teste de
+unidade do aplicativo recalcula os mesmos descritores $\hat f_k$, em precisão
+simples, e exige
+\begin{equation}
+    \max_{k} \frac{\left| \hat f_k - f_k \right|}{\max\left(1, |f_k|\right)} < 10^{-4},
+    \label{eq:vetor_ouro}
+\end{equation}
+em que $f_k$ são os valores de referência; o denominador torna o critério
+relativo para valores grandes e absoluto para valores próximos de zero. A trajetória sintética evita publicar pontos corporais de
+qualquer pessoa, e o comprimento da janela do teste é lido dos metadados do
+modelo, e não de uma constante, para que uma mudança de configuração não deixe o
+teste validando um tamanho que o modelo não usa mais. Dois detalhes foram
+replicados de propósito: o desvio-padrão populacional, e não o amostral, e a
+contagem nos dois sub-intervalos vizinhos da amostra que cai exatamente na
+fronteira entre eles. O vetor cobre os descritores, e não as saídas do modelo:
+a equivalência entre as predições do modelo treinado e as do arquivo
+TensorFlow Lite não foi medida, e permanece como verificação a acrescentar.
+
+O classificador de postura segue o mesmo procedimento: ponto flutuante de 32
+bits, normalização dentro do grafo e conferência da forma dos tensores ao
+carregar. O conjunto de atributos que o arquivo espera é deduzido da dimensão
+da entrada, 34 valores para as coordenadas e 10 para os atributos geométricos,
+ambos com o comprimento do tronco, de modo que trocar de modelo não exige
+alterar o aplicativo. Sem o arquivo, o carregamento devolve nulo e o veredito é
+exatamente o das regras. O vetor de referência da postura é gerado pelo mesmo
+módulo que calcula os atributos no treino, e não por uma cópia das fórmulas,
+sobre três poses sintéticas: os dois extremos de distância do conjunto de
+dados, com comprimento do tronco de 0,098 e 0,164, entre os quais o viés de
+perspectiva da profundidade muda de sinal, e uma pose girada que o portão de
+vista frontal reprova. As coordenadas sintéticas são arredondadas para precisão
+simples antes das contas, que é a precisão em que o estimador entrega os
+pontos; sem isso, o cancelamento entre coordenadas quase iguais amplificaria o
+arredondamento da entrada em três ordens de grandeza, e a tolerância do teste
+teria de ser frouxa o bastante para esconder um erro real de fórmula. Esse
+vetor encontrou um defeito antes do embarque: o aplicativo somava pares de
+pontos em precisão simples e só depois convertia o resultado, enquanto o treino
+somava em precisão dupla, e a diferença, da ordem de $10^{-8}$ na coordenada,
+era amplificada cerca de 400 vezes pelo arco tangente da inclinação lateral. A
+composição híbrida e os atributos são cobertos por 17 testes de unidade, que
+rodam sem aparelho.
+
+As decisões por janela são agregadas por voto majoritário. Sejam $\hat y_j$ e
+$p_j$ o passo previsto e a probabilidade atribuída a ele em cada uma das $M \leq 6$
+janelas mais recentes, e $E = \{ j : p_j \geq \gamma \}$ as janelas elegíveis,
+com $\gamma = 0{,}4$; janelas abaixo desse limiar representam indecisão do
+modelo e não votam. O passo decidido é
+\begin{equation}
+    c^{*} = \arg\max_{c} \left| \{ j \in E : \hat y_j = c \} \right|,
+    \label{eq:voto}
+\end{equation}
+aceito apenas se $|\{ j \in E : \hat y_j = c^{*} \}| / M \geq \alpha$, com
+$\alpha = 0{,}5$; caso contrário, a tela permanece indecisa, o que evita
+anunciar um vencedor em um empate durante a transição entre passos. Uma
+nova janela chega a cada 0,5~s, enquanto o ciclo de um passo dura de 1,8~s a
+4,9~s (Tabela~\ref{tab:dataset_passos}); decidir por janela faria o rótulo
+exibido oscilar a cada transição. No modo Livre, a tela
+mostra o passo decidido.
+
+No modo Desafio, o aplicativo pede um passo, julga a execução e sorteia o
+seguinte entre os passos que podem vir depois dele, segundo a gramática de
+transições da Fig.~\ref{fig:gramatica}. A gramática foi definida pelos autores
+a partir da ordem em que os passos se encaixam na dança, e não a partir do
+classificador, e tem duas propriedades verificadas por teste: nenhum passo é
+sucessor de si mesmo, de modo que o pedido sempre muda, e os dois giros nunca
+se encadeiam, o que intercala uma base, passo de reconhecimento fácil, entre as
+figuras que o classificador separa pior. O primeiro pedido é a base~1, e o
+sorteio evita voltar ao passo anterior quando há alternativa, para que a
+sequência não fique oscilando entre as duas bases. Como uma execução leva vários
+segundos e o voto decide a cada 0,5~s, o mesmo passo chega em várias decisões
+seguidas; por isso, uma decisão só é contabilizada quando difere da última
+contada, e a indecisão libera essa trava sem contar como erro. Um passo diferente
+do pedido conta erro e passa a ser o estado corrente: o próximo pedido é
+sorteado a partir do que o praticante de fato executou, e não do que se esperava
+dele, o que evita que alguém fique preso em um passo que não consegue executar.
+Se o pedido passar 12~s sem veredito, cerca de três ciclos de passo, ele cede a
+vez sem contar acerto nem erro, e o seguinte é sorteado a partir dele, o que
+destrava os estados com uma única saída. A sessão termina pelo cronômetro, e não
+por uma lista esgotada, e o tempo-limite é reiniciado quando o julgamento para,
+por pausa ou com o metrônomo desligado.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    x=1mm, y=1mm,
+    passo/.style={draw, rounded corners=2pt, font=\scriptsize, align=center,
+                  minimum width=15mm, minimum height=6.5mm, inner sep=1.5pt},
+    seta/.style={-{Stealth[length=1.6mm]}, semithick},
+    ida/.style={seta, bend left=14}
+]
+\node[passo, very thick] (b1)  at (-17,0)   {Base~1};
+\node[passo]             (b2)  at (17,0)    {Base~2};
+\node[passo]             (bal) at (0,15)    {Balanço};
+\node[passo]             (gi)  at (-17,-17) {Giro\\invertido};
+\node[passo]             (abe) at (17,-17)  {Abertura};
+\node[passo]             (gl)  at (17,-34)  {Giro em\\linha};
+\draw[ida] (b1) to (b2);
+\draw[ida] (b2) to (b1);
+\draw[ida] (b1) to (bal);
+\draw[ida] (bal) to (b1);
+\draw[ida] (b2) to (bal);
+\draw[ida] (bal) to (b2);
+\draw[ida] (b1) to (gi);
+\draw[ida] (gi) to (b1);
+\draw[ida] (b2) to (abe);
+\draw[ida] (abe) to (b2);
+\draw[ida] (abe) to (gl);
+\draw[ida] (gl) to (abe);
+\end{tikzpicture}
+\caption{Gramática de transições do modo Desafio: cada seta indica um passo que
+pode ser pedido depois do outro. O primeiro pedido é a base~1, em destaque. O
+giro invertido sai da base~1 e volta a ela; a abertura é pedida depois da
+base~2 ou na volta do giro em linha, que só segue a abertura e volta para ela.}
+\label{fig:gramatica}
+\end{figure}
+
+O comportamento do Desafio foi verificado por um teste instrumentado que
+reproduz as gravações da coleta dentro do pipeline embarcado real, com a
+janela, o modelo em TensorFlow Lite, o voto e o motor do Desafio; faltam apenas
+a câmera e o estimador de pose, já que as trajetórias entram como pontos
+corporais na cadência de 10~Hz em que foram gravadas. Como o modelo foi treinado
+sobre essas mesmas gravações, a taxa de acerto medida nesse teste é um teto, e
+não uma estimativa de campo; o que o teste mede é se a sessão avança, quanto
+tempo cada pedido leva e o que acontece nas transições entre passos, que nenhuma
+gravação isolada contém. A troca de gravação é instantânea, sem o passo de
+ligação que um corpo faria, o que é pessimista para a transição. Foi esse teste
+que revelou a necessidade do tempo-limite (Seção~\ref{sub:decisoes}). O módulo usa o TensorFlow Lite diretamente, porque a biblioteca
+do MediaPipe não expõe sua máquina de inferência para modelos próprios, e foi
+verificado que o pacote final contém uma única biblioteca nativa do TensorFlow
+Lite por arquitetura de processador.
+
+\subsection{Medição de Desempenho}
+\label{sub:medicao}
+
+Um medidor registra, em cada sessão, a taxa de quadros e a latência da estimativa
+de pose. A taxa é calculada em janelas de 1~s, como o número de quadros na janela
+dividido pela sua duração real, e as janelas interrompidas por pausa, retomada ou
+troca de câmera são descartadas. A latência de cada quadro é a diferença entre o
+instante em que o resultado da estimativa de pose é entregue e o instante de
+captura do quadro; ela não inclui o desenho na tela e é, portanto, um piso da
+latência percebida. Ao fim da sessão, com o modo coleta ligado, média, mediana,
+mínimo e máximo das duas grandezas são enviados à mesma planilha da coleta, em
+colunas próprias, e não
+ao banco local, que guarda apenas as medições dos quatro módulos. Formalmente, para a janela $j$ de duração real
+$\Delta_j$ com $n_j$ quadros, e para o quadro $k$,
+\begin{equation}
+    \mathrm{FPS}_j = \frac{n_j}{\Delta_j}, \qquad
+    \ell_k = t_k^{\,\mathrm{entrega}} - t_k^{\,\mathrm{captura}}.
+    \label{eq:desempenho}
+\end{equation}
+
+\subsection{Protocolo de Avaliação}
+\label{sub:avaliacao}
+
+Os classificadores foram avaliados pelos protocolos descritos nas
+Seções~\ref{sub:passos} e~\ref{sub:postura_modelo}, com métricas por classe e
+matriz de confusão~\cite{sokolova2009systematic}. As regras de postura foram
+medidas sobre as 815 capturas rotuladas, pela taxa de capturas avaliadas, pelo F1
+macro e por desvio, pela taxa de postura incorreta classificada como correta e
+pela taxa de alarme falso em postura correta. Sendo $\mathcal{B}$ as capturas
+com pelo menos um desvio real e $\mathcal{G}$ as de postura correta, a postura
+incorreta liberada é a fração de $\mathcal{B}$ em que nenhum desvio foi
+acusado, e o alarme falso, a fração de $\mathcal{G}$ em que algum desvio foi
+acusado. A primeira é o erro mais caro para um aplicativo de treino, porque o
+praticante reforça o vício que veio corrigir. A marcação de peso foi calibrada
+sobre 24 gravações de balanço, base~1 e base~2, todas de execuções corretas,
+somando 274~s; como não há erro real nessas gravações, todo erro acusado é falso,
+o que mede a especificidade, mas não a sensibilidade. O desempenho computacional
+foi registrado em 17 sessões de treino realizadas entre 10 e 16 de novembro de
+2026, em dois aparelhos: as 13 primeiras, em 10 de novembro, em um Samsung
+Galaxy A26 5G, e as quatro seguintes, de 12 a 16 de novembro, em um Samsung
+Galaxy S20 FE. O medidor não grava o modelo do aparelho; a atribuição vem do
+registro dos autores e coincide com a separação por data.
+
+% >>> PENDENTE-FELIPE-01 (2/7): protocolo do teste com usuários.
+\pendente{FELIPE-01: protocolo dos testes com usuários: participantes, tarefas, escala SUS
+e entrevista, se realizados}
+
+\subsection{Reprodutibilidade}
+\label{sub:reprodutibilidade}
+
+Os \textit{scripts} de carga, treino, exportação, geração do vetor de referência
+e calibração da marcação de peso fazem parte do repositório do projeto. A cada
+execução, o carregamento congela uma cópia do conjunto usado e imprime um resumo
+criptográfico dela, para que um resultado possa ser associado aos dados exatos
+que o produziram; na execução aqui relatada, o resumo da coleta de passos foi
+\texttt{47d6f33743a1}. O treinamento usa sementes fixas e operações
+deterministas, o que torna uma execução reprodutível no mesmo ambiente, mas não
+entre versões diferentes da biblioteca de aprendizado: a mesma rede obteve 0,939
+e 0,927 de acurácia por janela em duas versões. Por isso os resultados são
+apresentados como faixas, e as conclusões não dependem da terceira casa decimal.
+O treino de postura, posterior, desliga as otimizações que reordenam as somas em
+ponto flutuante e exige operações deterministas, o que torna a mesma semente
+reproduzível, e escolhe o modelo pela média de cinco sementes.
+Os modelos treinados ficam em repositório privado, por serem derivados de dados
+corporais, e o vetor de referência garante que qualquer reconstrução do
+aplicativo reproduza os descritores do treino. O relatório de cada execução
+inclui, além das métricas, a integridade de cada gravação, com a taxa de
+amostragem efetiva e a maior lacuna, que funcionam como verificação de sanidade
+da segmentação.
+
+% =============================================================================
+\section{Resultados e Discussão}
+\label{sec:resultados}
+
+\subsection{Identificação de Passos}
+\label{sub:res_passos}
+
+A Tabela~\ref{tab:estrategias} compara as quatro estratégias de janelamento. A
+troca da normalização pela largura dos ombros pela normalização pelo tronco,
+junto com a rotação com sinal, elevou a melhor acurácia de 0,794 para 0,927, e a
+preservação da ordem temporal em sub-intervalos levou a 0,946. Cada linha traz
+o melhor modelo daquela estratégia, e não um modelo fixo; a comparação modelo a
+modelo, sobre a estratégia C, está na Tabela~\ref{tab:lopo}. A janela de um
+ciclo, cujo comprimento precisou ser estimado do próprio sinal por
+autocorrelação, porque o andamento da sessão não constava nos dados, ficou abaixo
+da janela fixa, pois a estimativa errou em algumas gravações.
+
+\begin{table}[t]
+\centering
+\caption{Estratégias de janelamento (melhor acurácia por janela entre os
+modelos comparados, validação entre participantes)}
+\label{tab:estrategias}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.4cm}p{5.8cm}c}
+\hline
+& \textbf{Estratégia} & \textbf{Acurácia} \\
+\hline
+A & janela fixa, normalização pela largura dos ombros & 0,794 \\
+B & janela fixa, normalização pelo tronco, rotação com sinal & 0,927 \\
+C & como B, com cinco sub-intervalos ordenados & 0,946 \\
+D & janela de um ciclo estimado do sinal & 0,936 \\
+\hline
+\end{tabular}
+\end{table}
+
+A Tabela~\ref{tab:lopo} apresenta os modelos sobre a estratégia C com janela de
+4,5~s. A rede embarcada atingiu 0,927 por janela e 0,977 por gravação (42 de 43),
+contra 0,208 da escolha da classe majoritária e 0,776 de um teste exploratório
+anterior ao módulo, e superou a meta de 0,85 do plano de trabalho. A \textit{random forest},
+que não foi convertida para o formato embarcado, chegou a 0,946 por
+janela. As acurácias por dobra da rede variaram de 0,871 a 0,980. Uma execução
+anterior do mesmo treino, em outra versão da biblioteca de aprendizado, obteve
+0,939 por janela e 0,953 por gravação; o resultado a sustentar é, portanto, a
+faixa de 0,93 a 0,94 por janela, e não a terceira casa decimal. A
+Tabela~\ref{tab:dobras} detalha as dobras: os dois modelos acertaram
+plenamente ou quase plenamente alguns participantes e tiveram o pior desempenho
+nos mesmos dois (P3 e P7), o que indica que a dificuldade está na forma de
+dançar dessas pessoas, e não em um modelo específico.
+
+\begin{table}[t]
+\centering
+\caption{Acurácia por janela em cada dobra (participante excluído do treino)}
+\label{tab:dobras}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc}
+\hline
+\textbf{Participante} & \textbf{Janelas} & \textbf{Rede embarcada} & \textbf{\textit{Random forest}} \\
+\hline
+P1 & 120 & 0,892 & 1,000 \\
+P2 & 101 & 0,980 & 0,950 \\
+P3 & 101 & 0,871 & 0,881 \\
+P4 & 87  & 0,966 & 1,000 \\
+P5 & 98  & 0,980 & 1,000 \\
+P6 & 102 & 0,941 & 0,951 \\
+P7 & 115 & 0,878 & 0,852 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Acurácia sob validação entre participantes (estratégia C, janela de
+4,5~s, 724 janelas, 43 gravações)}
+\label{tab:lopo}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\hline
+\textbf{Modelo} & \textbf{Por janela} & \textbf{Por gravação} \\
+\hline
+Classe majoritária & 0,208 & --- \\
+Teste exploratório anterior & 0,776 & --- \\
+Rede linear & 0,891 & 0,884 \\
+Rede com 24 neurônios & 0,895 & 0,860 \\
+\textbf{Rede 64--32 (embarcada)} & \textbf{0,927} & \textbf{0,977} \\
+\textit{Random forest} (teto) & 0,946 & 0,953 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\pgfplotsset{
+    matrizconf/.style={
+        width=7.2cm, height=7.2cm,
+        colormap={azul}{color(0cm)=(white); color(1cm)=(blue!55)},
+        point meta min=0, point meta max=155,
+        xtick={0,...,5}, ytick={0,...,5},
+        xticklabels={Bal., B1, B2, Abe., GI, GL},
+        yticklabels={Bal., B1, B2, Abe., GI, GL},
+        tick label style={font=\scriptsize},
+        label style={font=\scriptsize},
+        title style={font=\scriptsize},
+        xlabel={Previsto}, ylabel={Real},
+        y dir=reverse, enlargelimits=false, axis on top,
+        tick style={draw=none},
+        nodes near coords, nodes near coords align={center},
+        every node near coord/.append style={font=\tiny, anchor=center},
+    }
+}
+\begin{tikzpicture}
+\begin{axis}[matrizconf, title={Rede 64--32 (embarcada)}]
+\addplot[matrix plot*, mesh/cols=6, point meta=explicit] table[meta=C] {
+x y C
+0 0 77
+1 0 0
+2 0 0
+3 0 0
+4 0 0
+5 0 0
+0 1 0
+1 1 111
+2 1 2
+3 1 0
+4 1 0
+5 1 0
+0 2 0
+1 2 14
+2 2 101
+3 2 0
+4 2 0
+5 2 0
+0 3 0
+1 3 0
+2 3 4
+3 3 91
+4 3 1
+5 3 15
+0 4 0
+1 4 0
+2 4 0
+3 4 0
+4 4 155
+5 4 0
+0 5 0
+1 5 0
+2 5 0
+3 5 17
+4 5 0
+5 5 136
+};
+\end{axis}
+\end{tikzpicture}
+\hspace{4mm}
+\begin{tikzpicture}
+\begin{axis}[matrizconf, title={\textit{Random forest} (teto)}]
+\addplot[matrix plot*, mesh/cols=6, point meta=explicit] table[meta=C] {
+x y C
+0 0 77
+1 0 0
+2 0 0
+3 0 0
+4 0 0
+5 0 0
+0 1 0
+1 1 102
+2 1 11
+3 1 0
+4 1 0
+5 1 0
+0 2 0
+1 2 10
+2 2 105
+3 2 0
+4 2 0
+5 2 0
+0 3 0
+1 3 0
+2 3 0
+3 3 100
+4 3 0
+5 3 11
+0 4 0
+1 4 0
+2 4 0
+3 4 0
+4 4 155
+5 4 0
+0 5 0
+1 5 0
+2 5 0
+3 5 7
+4 5 0
+5 5 146
+};
+\end{axis}
+\end{tikzpicture}
+\caption{Matrizes de confusão por janela sob validação entre participantes
+(linhas: passo real; colunas: passo previsto). Bal.: balanço; B1 e B2: base~1 e
+base~2; Abe.: abertura; GI: giro invertido; GL: giro em linha. As linhas somam
+77, 113, 115, 111, 155 e 153 janelas.}
+\label{fig:matriz}
+\end{figure*}
+
+A Fig.~\ref{fig:matriz} apresenta as matrizes de confusão; a
+Tabela~\ref{tab:por_passo}, a precisão, a revocação e o F1 de cada passo; e a
+Fig.~\ref{fig:f1}, o F1 dos dois modelos lado a lado. Os erros se concentram em
+dois pares, e nenhum dos três passos sem rotação --- balanço, base~1 e base~2
+--- é confundido com os passos que giram, com uma única exceção: quatro janelas
+de abertura atribuídas à base~2 pela rede.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=\columnwidth, height=4.8cm,
+    ybar, bar width=6pt, ymin=0.75, ymax=1.02,
+    symbolic x coords={Bal., B1, B2, Abe., GI, GL},
+    xtick=data,
+    ylabel={F1},
+    tick label style={font=\scriptsize}, label style={font=\scriptsize},
+    legend style={font=\scriptsize, at={(0.5,1.02)}, anchor=south, legend columns=2},
+    ymajorgrids, grid style={gray!25},
+    /pgf/number format/use comma,
+    enlarge x limits=0.12,
+]
+\addplot[fill=blue!55, draw=blue!70!black] coordinates
+    {(Bal.,1.000) (B1,0.933) (B2,0.910) (Abe.,0.831) (GI,0.997) (GL,0.895)};
+\addplot[fill=gray!45, draw=gray!70!black] coordinates
+    {(Bal.,1.000) (B1,0.907) (B2,0.909) (Abe.,0.917) (GI,1.000) (GL,0.942)};
+\legend{Rede embarcada, \textit{Random forest} (teto)}
+\end{axis}
+\end{tikzpicture}
+\caption{F1 por passo sob validação entre participantes. A rede é mais fraca no
+par abertura e giro em linha; a \textit{random forest}, no par base~1 e base~2.}
+\label{fig:f1}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Desempenho por passo (validação entre participantes)}
+\label{tab:por_passo}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\hline
+& \multicolumn{3}{c}{\textbf{Rede embarcada}} & \textbf{\textit{Random forest}} \\
+\textbf{Passo} & \textbf{Precisão} & \textbf{Revocação} & \textbf{F1} & \textbf{F1} \\
+\hline
+Balanço        & 1,000 & 1,000 & 1,000 & 1,000 \\
+Base~1         & 0,888 & 0,982 & 0,933 & 0,907 \\
+Base~2         & 0,944 & 0,878 & 0,910 & 0,909 \\
+Abertura       & 0,843 & 0,820 & 0,831 & 0,917 \\
+Giro invertido & 0,994 & 1,000 & 0,997 & 1,000 \\
+Giro em linha  & 0,901 & 0,889 & 0,895 & 0,942 \\
+\hline
+\end{tabular}
+\end{table}
+
+O giro invertido foi o passo mais bem reconhecido: as 155 janelas foram
+classificadas corretamente pelos dois modelos, e a única janela atribuída a ele
+por engano, de abertura, vem da rede. O resultado é coerente com a mecânica do
+passo, o único do escopo em que o giro ocorre no sentido oposto ao dos demais. A
+rotação com sinal expõe esse sentido diretamente, como mostra a
+Fig.~\ref{fig:yaw}: o deslocamento horizontal entre os ombros muda de sinal ao
+longo da rotação, enquanto o módulo dobra a curva no zero e transforma uma
+rotação contínua em uma oscilação sem direção. Com o módulo, o sentido do giro
+deixaria de ser observável e o giro invertido se aproximaria dos demais passos
+com rotação.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=\columnwidth, height=4.6cm,
+    xlabel={Tempo (s)}, ylabel={Deslocamento / $\ell_t$},
+    xmin=-0.02, xmax=0.82, ymin=-1.05, ymax=1.05,
+    tick label style={font=\scriptsize}, label style={font=\scriptsize},
+    legend style={font=\scriptsize, at={(0.02,0.04)}, anchor=south west},
+    grid=major, grid style={gray!25},
+    /pgf/number format/use comma,
+]
+\addplot[thick, blue!70!black, mark=*, mark size=1.3pt] coordinates
+    {(0,0.12) (0.1,0.52) (0.2,0.85) (0.3,0.89) (0.4,0.73) (0.5,0.07)
+     (0.6,-0.32) (0.7,-0.80) (0.8,-0.90)};
+\addplot[thick, dashed, red!70!black, mark=o, mark size=1.3pt] coordinates
+    {(0,0.12) (0.1,0.52) (0.2,0.85) (0.3,0.89) (0.4,0.73) (0.5,0.07)
+     (0.6,0.32) (0.7,0.80) (0.8,0.90)};
+\legend{Com sinal, Módulo}
+\end{axis}
+\end{tikzpicture}
+\caption{Deslocamento horizontal entre os ombros, normalizado pelo tronco, em um
+trecho de abertura amostrado a 10~Hz. O sinal registra o sentido da rotação; o
+módulo o descarta.}
+\label{fig:yaw}
+\end{figure}
+
+Abertura e giro em linha foram os passos de menor acerto, com F1 de 0,831 e
+0,895 na rede: 15 janelas de abertura foram classificadas como giro em linha e 17
+de giro em linha, como abertura. Os dois passos são parecidos no início da
+execução: as primeiras marcações coincidem, e o que os distingue é a continuação.
+No giro em linha a rotação prossegue até a quinta pisada, enquanto na abertura,
+depois de três marcações, vem a pausa. Uma janela que cobre principalmente o
+trecho inicial contém pouca informação para separá-los, o que explica por que a
+preservação da ordem temporal em sub-intervalos melhorou o resultado. Medidas
+por gravação, as duas classes se separam com clareza
+(Tabela~\ref{tab:descritores}): a rotação por segundo foi de 0,76 a 1,76~rad/s
+na abertura e de 1,81 a 2,74~rad/s no giro em linha, sem sobreposição de faixas,
+e o giro em linha teve quase o dobro de rotação total e mais inversões de
+sentido. A gravação de abertura com a menor rotação, de 0,76~rad/s e apenas
+0,13 inversão por segundo, destoa das demais e é candidata a uma execução lenta
+ou hesitante.
+
+\begin{table}[t]
+\centering
+\caption{Descritores de rotação por gravação: média e faixa entre gravações}
+\label{tab:descritores}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcc}
+\hline
+\textbf{Descritor} & \textbf{Abertura (7)} & \textbf{Giro em linha (8)} \\
+\hline
+Rotação total (rad) & 16,3 (11,9--20,5) & 30,7 (17,1--44,2) \\
+Rotação por segundo (rad/s) & 1,38 (0,76--1,76) & 2,22 (1,81--2,74) \\
+Inversões por segundo & 0,92 (0,13--1,38) & 1,39 (1,07--1,67) \\
+Fração do tempo parado & 0,23 (0,13--0,45) & 0,19 (0,14--0,25) \\
+\hline
+\end{tabular}
+\end{table} Um classificador binário treinado apenas
+com esses dois passos acertou 0,930, contra 0,500 do acaso. A abertura teve ainda
+quatro janelas classificadas como base~2. A \textit{random forest} separou melhor esse par, com
+F1 de 0,917 e 0,942, o que indica que parte da lacuna até o teto está nele.
+
+O segundo par de confusão é base~1 e base~2, com 2 e 14 janelas trocadas na rede
+e 11 e 10 na \textit{random forest}; as duas gravações erradas pela \textit{random forest} no voto
+majoritário são desse par. Os dois passos não têm rotação, e sua distinção
+depende sobretudo do deslocamento dos pés, sinal de amplitude menor que a da
+rotação dos ombros. Os dois modelos erram, portanto, em lugares complementares: a
+rede, no par com rotação; a \textit{random forest}, no par sem rotação.
+
+A calibração da rotação em radianos, que dividia o sinal pelo percentil 95 da
+própria gravação, foi medida e descartada. Na \textit{random forest}, ela elevou a acurácia por
+janela de 0,946 para 0,950; na execução documentada da rede, reduziu a acurácia
+de 0,939 para 0,891 e a pior dobra de 0,904 para 0,756. Além disso, ela exige uma
+estatística da gravação inteira, que não existe durante a inferência, quando o
+aplicativo dispõe apenas da janela corrente de uma execução ainda em andamento.
+
+\subsection{Teste do Módulo de Passos no Aparelho}
+\label{sub:res_aparelho}
+
+O classificador embarcado foi testado pelos autores nos mesmos dois aparelhos
+da medição de desempenho, o Galaxy A26 5G e o Galaxy S20 FE, no modo Desafio.
+% >>> PENDENTE-FELIPE-03 (opcional): informar quantos passos foram executados no teste.
+Todos os passos executados foram reconhecidos corretamente nos dois aparelhos,
+o que confirma que o modelo carrega e responde fora do ambiente de treino. O
+teste foi conduzido apenas pelos autores, sem participantes externos; por isso,
+a acurácia de 100\% indica o
+funcionamento do caminho embarcado, e não a generalização para praticantes
+novos, que depende dos testes com usuários.
+
+\subsection{Postura}
+\label{sub:res_postura}
+
+A primeira versão das regras só avaliava ombros à frente e inclinação lateral
+quando a largura aparente dos ombros, em coordenadas normalizadas, passava de
+0,15. Essa largura encolhe por dois motivos independentes: o giro do corpo e o
+afastamento da câmera. Com o corpo inteiro no quadro, condição necessária para
+dançar, os ombros ocupam de 8\% a 12\% da largura da imagem, e o limiar,
+calibrado com o praticante perto da câmera, barrava quem estava de frente mas
+longe. Nas 815 capturas rotuladas, apenas 74, ou 9,1\%, passavam pelo portão, e
+em quatro dos oito participantes a regra de ombros à frente não disparou nenhuma
+vez em 20 capturas rotuladas com esse desvio. Nada na interface denunciava a
+falha: o praticante encurvava os ombros, não recebia retorno e lia o silêncio
+como aprovação.
+
+O portão por orientação~\eqref{eq:portao} elevou as capturas avaliadas para
+92,9\% e expôs um segundo problema. A diferença de profundidade
+normalizada~\eqref{eq:zdiff} da postura correta tinha mediana de $-0{,}65$, de
+modo que o limiar de 0,40 estava dentro da faixa da postura correta, e só trocar
+o portão levaria o alarme falso em postura correta de 1,0\% para 58,5\%. Com o
+limiar reajustado, o F1 macro passou de 0,445 para 0,540
+(Tabela~\ref{tab:portao}).
+
+\begin{table}[t]
+\centering
+\caption{Regras de postura sobre 815 capturas, antes e depois da revisão do
+portão}
+\label{tab:portao}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\hline
+\textbf{Métrica} & \textbf{Antes} & \textbf{Depois} \\
+\hline
+Capturas avaliadas & 9,1\% & 92,9\% \\
+F1 macro & 0,445 & 0,540 \\
+F1 de ombros à frente & 0,217 & 0,500 \\
+Postura incorreta liberada & 0,538 & 0,397 \\
+Alarme falso em postura correta & 0,146 & 0,176 \\
+\hline
+\end{tabular}
+\end{table}
+
+O teste em aparelho, porém, reprovou a regra de ombros à frente nos dois
+extremos: com o praticante a vários metros e encurvado, o aplicativo indicava
+postura correta; perto da câmera, acusava ombros encurvados com a postura
+correta. As regras de ombro caído, que dependem apenas de ângulo no plano da
+imagem, funcionaram nos dois casos. A medição explicou e generalizou o relato: o
+limiar ótimo da diferença de profundidade depende da distância e varia 3,8 vezes
+dentro da faixa coberta pelos dados (Tabela~\ref{tab:limiar_distancia}). A causa
+não é a escolha do denominador: entre perto e longe, a mediana da postura correta
+varia 3,14 vezes para a diferença bruta, 1,97 vez normalizada pela largura dos
+ombros, 2,00 vezes normalizada pelo tronco e 1,83 vez como ângulo sagital. A
+profundidade é estimada a partir de uma imagem monocular, e a perspectiva a
+exagera de perto e a achata de longe; a capacidade de separação de todos os sinais
+de profundidade também se degrada com a distância, com área sob a curva ROC de
+0,085 perto contra 0,289 longe.
+
+\begin{table}[t]
+\centering
+\caption{Limiar ótimo da diferença de profundidade por faixa de distância}
+\label{tab:limiar_distancia}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lccc}
+\hline
+\textbf{Faixa} & \textbf{Tronco ($\ell_t$)} & \textbf{Limiar ótimo} & \textbf{F1} \\
+\hline
+Longe & 0,098 & 0,38 & 0,510 \\
+Médio & 0,140 & 1,34 & 0,447 \\
+Perto & 0,164 & 1,44 & 0,684 \\
+\hline
+\end{tabular}
+\end{table}
+
+Por isso a regra foi retirada, e o desvio passou ao classificador, que recebe o
+comprimento do tronco como entrada e pode aprender a correção de perspectiva.
+Entre a retirada da regra e o embarque do classificador, o aplicativo deixou de
+se pronunciar sobre esse desvio, porque, para um aplicativo de treino, não dizer
+nada é menos danoso que afirmar o contrário do que acontece; o identificador do
+desvio foi mantido no histórico, e um teste automatizado garante que a regra não
+volte. Na versão final, o desvio é sinalizado pelo classificador embarcado, na
+composição híbrida da Seção~\ref{sub:postura_modelo}.
+
+A Tabela~\ref{tab:hibrido} compara as regras sozinhas, já sem a regra de ombros
+à frente, com a composição híbrida no limiar embarcado. Em OF, o classificador
+atingiu precisão de 0,383 e revocação de 0,790: três de cada cinco avisos são
+falsos, mas quatro de cada cinco ocorrências do desvio são apontadas, onde antes
+não havia aviso algum. A fração de postura incorreta liberada caiu de 0,578
+para 0,158, e o F1 macro passou de 0,392 para 0,564. No limiar de 0,5, usado
+como ponto de partida, o modelo seria praticamente mudo, porque suas
+probabilidades não passam de cerca de 0,45. O resultado não é comparado a uma
+regra funcional, mas ao silêncio que o aplicativo mantinha sobre esse desvio
+desde a retirada da regra.
+% >>> PENDENTE-FELIPE-02 (1/4): substituir as duas frases abaixo pelo resultado do
+% teste no aparelho (celular, % de postura correta, avisos de ombros à frente).
+A conferência do classificador de postura em
+aparelho, com o modelo carregado e a câmera real, não foi realizada até a
+redação deste texto. A equivalência entre os atributos calculados no aplicativo
+e no treino é garantida pelo vetor-ouro (Seção~\ref{sub:embarque}), mas o
+comportamento em campo, incluindo a taxa de avisos falsos percebida pelo
+praticante, ainda não foi medido.
+
+\begin{table}[t]
+\centering
+\caption{Regras sozinhas e avaliação híbrida (validação cruzada por
+participante, limiar de 0,25 em OF)}
+\label{tab:hibrido}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcc}
+\hline
+\textbf{Métrica} & \textbf{Regras} & \textbf{Híbrido} \\
+\hline
+F1 macro & 0,392 & 0,564 \\
+Precisão em OF & --- & 0,383 \\
+Revocação em OF & 0 & 0,790 \\
+Postura incorreta liberada & 0,578 & 0,158 \\
+\hline
+\multicolumn{3}{p{0.9\columnwidth}}{\footnotesize Regras: ombro caído e
+inclinação lateral, sem a regra de ombros à frente.}\\
+\end{tabular}
+\end{table} O resultado confirma uma
+indicação do primeiro experimento com o classificador, feito em setembro com 256
+capturas de quatro participantes: as regras obtiveram F1 de 0,88 e 0,83 em ombro
+esquerdo e direito caídos e de 0,43 em ombros à frente, desvio em que o modelo
+chegou a 0,67. Ombro caído depende do plano da imagem, que o estimador mede bem;
+ombros à frente dependem da profundidade, que ele estima com ruído e viés.
+
+\subsection{Transferência de Peso}
+\label{sub:res_peso}
+
+Na primeira versão, cada quadro era classificado isoladamente, e uma oscilação
+da razão em torno da fronteira contava o mesmo pé duas vezes, gerando erros de
+alternância em execuções corretas. Sobre as 24 gravações corretas reamostradas a
+30~Hz, a máquina de estados reduziu os erros falsos de 87 para 3 e o tempo em
+neutro de 20,1\% para 1,6\%, mantendo a detecção de 91,9\% das trocas evidentes.
+A Tabela~\ref{tab:faixa} mostra o efeito da faixa neutra e da permanência mínima
+no neutro: alargar a faixa multiplica os erros, e uma permanência de 500~ms
+reduziria os erros a um, ao custo de confirmar o neutro mais tarde. A escolha de
+0,45 a 0,55 com 300~ms foi também a que gerou menos erros em duas sessões
+registradas em aparelho.
+
+\begin{table}[t]
+\centering
+\caption{Erros de alternância acusados em 274~s de execuções corretas (24
+gravações de balanço, base~1 e base~2)}
+\label{tab:faixa}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{ccc}
+\hline
+\textbf{Faixa neutra} & \textbf{Permanência no neutro} & \textbf{Erros} \\
+\hline
+0,45--0,55 & 150~ms & 18 \\
+\textbf{0,45--0,55} & \textbf{300~ms} & \textbf{3} \\
+0,45--0,55 & 500~ms & 1 \\
+0,44--0,56 & 300~ms & 6 \\
+0,40--0,60 & 300~ms & 39 \\
+0,35--0,65 & 300~ms & 66 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Ritmo}
+\label{sub:res_ritmo}
+
+A primeira medição do julgamento rítmico usou uma gravação de base~1 correta,
+de 21~s, feita em 12/11/2026 e alinhada ao metrônomo pelo registro da sessão.
+Julgadas pela troca de perna de apoio, só 20\% das trocas saíram no tempo: a
+razão do quadril detectou 4 das 6 trocas a cada dois compassos, com atraso de
+150~ms a 375~ms. O pouso dos pés, ao contrário, se repetiu de compasso a
+compasso com dispersão de 30~ms a 60~ms, o que motivou a troca do evento
+julgado. Sobre a mesma gravação, amostrada a 10~Hz, 7 de 19 pousos ficaram no
+tempo. Os desvios restantes foram sistemáticos, com o primeiro tempo adiantado e
+o terceiro atrasado, padrão que pode vir tanto do dançarino quanto da medida;
+separar as duas causas exige uma sessão gravada a 30~Hz. Na base~1, o pé só se
+move no primeiro e no terceiro tempos; no segundo, o peso troca no lugar, e esse
+tempo fica sem veredito rítmico.
+% >>> PENDENTE-FELIPE-01 (3/7): ritmo medido nas sessões com praticantes.
+\pendente{FELIPE-01: resultados do julgamento por pisadas
+em sessões com praticantes, se realizadas}
+
+\subsection{Desempenho Computacional}
+\label{sub:res_desempenho}
+
+A Tabela~\ref{tab:desempenho} resume as 17 sessões registradas. A mediana da taxa
+de quadros por sessão foi de 23,9 quadros por segundo, e 15 sessões ficaram
+acima de 20; as duas abaixo operaram perto de 15 quadros por segundo. A latência
+mediana por sessão ficou entre 34~ms e 80~ms, sempre abaixo do orçamento de
+100~ms, com mediana de 52~ms entre as sessões. Os máximos, de 66~ms a 242~ms,
+mostram picos isolados acima do limiar de 200~ms associado à perda de
+associação sensório-motora~\cite{plos_feedback_delay}, sem efeito sobre a mediana.
+A Fig.~\ref{fig:sessoes} mostra as sessões individualmente. No Galaxy A26 5G,
+sessões 1 a 13, a latência mediana se manteve estável, perto de 52~ms, com
+valores maiores nas sessões 1 e 7. No Galaxy S20 FE, sessões 14 a 17, três
+sessões ficaram entre 34~ms e 44~ms, e a última chegou a 80~ms, de modo que
+quatro sessões não bastam para afirmar diferença entre os aparelhos. As duas
+sessões com taxa de quadros perto de 15 por segundo, a 9 e a 16, ocorreram uma
+em cada aparelho e não tiveram latência mais alta, o que sugere uma limitação
+do lado da captura, como a configuração da câmera naquela sessão, e não o custo
+da inferência nem um aparelho específico.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=\columnwidth, height=4.4cm,
+    ymin=0, ymax=260,
+    xmin=0.3, xmax=17.7, xtick={1,...,17},
+    ylabel={Latência (ms)},
+    tick label style={font=\tiny}, label style={font=\scriptsize},
+    legend style={font=\tiny, at={(0.5,1.02)}, anchor=south, legend columns=3},
+    ymajorgrids, grid style={gray!25},
+]
+\addplot[ybar, bar width=3.2pt, area legend, fill=blue!55, draw=blue!70!black] coordinates
+    {(1,70) (2,52) (3,52) (4,52) (5,51) (6,54) (7,76) (8,52) (9,49) (10,52)
+     (11,54) (12,51) (13,54) (14,34) (15,38) (16,44) (17,80)};
+\addplot[only marks, mark=x, mark size=2pt, red!70!black] coordinates
+    {(1,242) (2,193) (3,120) (4,124) (5,96) (6,173) (7,226) (8,122) (9,109)
+     (10,138) (11,187) (12,174) (13,150) (14,69) (15,66) (16,68) (17,216)};
+\addplot[dashed, black, domain=0.3:17.7, samples=2] {100};
+\legend{Mediana, Máximo, 100~ms}
+\end{axis}
+\end{tikzpicture}
+\\[1mm]
+\begin{tikzpicture}
+\begin{axis}[
+    width=\columnwidth, height=3.6cm,
+    ymin=10, ymax=32, xmin=0.3, xmax=17.7, xtick={1,...,17},
+    xlabel={Sessão}, ylabel={Quadros por segundo},
+    tick label style={font=\tiny}, label style={font=\scriptsize},
+    ymajorgrids, grid style={gray!25},
+    /pgf/number format/use comma,
+]
+\addplot[mark=*, mark size=1.4pt, thick, green!50!black] coordinates
+    {(1,25.79) (2,23.88) (3,23.98) (4,23.98) (5,23.95) (6,24.02) (7,23.51)
+     (8,23.96) (9,15.92) (10,24.00) (11,23.93) (12,23.93) (13,23.93)
+     (14,23.60) (15,29.96) (16,14.94) (17,23.27)};
+\addplot[dashed, black, domain=0.3:17.7, samples=2] {20};
+\end{axis}
+\end{tikzpicture}
+\caption{Desempenho da estimativa de pose em cada uma das 17 sessões, em ordem
+cronológica: latência mediana e máxima (acima) e taxa de quadros mediana
+(abaixo). As sessões 1 a 13 foram registradas no Galaxy A26 5G e as sessões 14
+a 17 no Galaxy S20 FE. As linhas tracejadas marcam o orçamento de 100~ms e o
+mínimo de 20 quadros por segundo.}
+\label{fig:sessoes}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Desempenho da estimativa de pose em 17 sessões}
+\label{tab:desempenho}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\hline
+\textbf{Grandeza por sessão} & \textbf{Mediana} & \textbf{Mínimo} & \textbf{Máximo} \\
+\hline
+Taxa de quadros mediana (Hz) & 23,9 & 14,9 & 30,0 \\
+Latência mediana (ms) & 52 & 34 & 80 \\
+Latência média (ms) & 56,2 & 34,8 & 86,5 \\
+Latência máxima (ms) & 138 & 66 & 242 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Usabilidade}
+\label{sub:res_usabilidade}
+
+% >>> PENDENTE-FELIPE-01 (4/7): resultados de usabilidade (SUS e entrevistas).
+\pendente{FELIPE-01: pontuação SUS e síntese das entrevistas, ou remover a subseção caso os
+testes com usuários não sejam realizados}
+
+\subsection{Decisões de Projeto e Dificuldades}
+\label{sub:decisoes}
+
+O sistema descrito na Seção~\ref{sec:metodologia} é o resultado de uma série de
+revisões. Esta subseção registra as mudanças de estratégia mais relevantes e as
+dificuldades que as motivaram, porque várias delas não são específicas do
+Dança~AI e tendem a se repetir em sistemas semelhantes.
+
+\subsubsection{Do ritmo por contagem ao ritmo por fase}
+No protótipo inicial, a referência temporal era uma música com andamento
+informado manualmente, e cada pisada era classificada pelo tempo do compasso em
+que caía. A grade de batidas só era correta se o andamento informado e o início
+da reprodução coincidissem com a gravação, e qualquer discrepância se acumulava
+ao longo da execução; além disso, a contagem tratava a pausa como um tempo a
+acertar ou errar, quando nela o praticante simplesmente não pisa. A substituição
+da música por um metrônomo sintetizado tornou a grade conhecida por construção,
+e o julgamento por fase~\eqref{eq:desvio_ritmo} tornou o método indiferente aos
+tempos sem passo; por esse motivo, a comparação entre intervalos prevista no
+plano de trabalho não foi adotada. Na mesma revisão, a interface foi restrita ao
+forró, para concentrar a calibração em uma única modalidade.
+
+Dois vieses de medição só apareceram com o módulo em funcionamento. O aviso de
+cada batida era emitido quando o clique era escrito no \textit{buffer}, cerca de
+250~ms antes de ser ouvido, intervalo da ordem de meio tempo nos andamentos
+usuais e suficiente para inverter o julgamento entre adiantado e atrasado; o
+aviso passou a ser agendado para o instante audível estimado. Do lado do vídeo,
+as trocas eram datadas pelo término da inferência, o que somava a latência do
+estimador a cada medição; passaram a ser datadas pelo instante de captura.
+
+Corrigidas as bases de tempo, restava a escolha do próprio evento julgado. Até
+novembro, o ritmo era medido pela troca de perna de apoio do módulo de peso.
+Medida contra o metrônomo, essa troca chegou com centenas de milissegundos de
+atraso e deixou de registrar parte das trocas (Seção~\ref{sub:res_ritmo}),
+enquanto o pouso dos pés se repetia com dispersão de poucas dezenas de
+milissegundos. O julgamento passou então ao pouso dos pés, detectado
+diretamente pela velocidade dos tornozelos, e os dois módulos ficaram com
+papéis distintos: o de peso responde qual perna sustenta o corpo; o de ritmo,
+quando o pé toca o chão. Na mesma revisão, a batida da pausa deixou de servir de
+referência~\eqref{eq:desvio_ritmo}.
+
+\subsubsection{Profundidade estimada e limiares fixos}
+A avaliação de ombros à frente exigiu mais iterações que qualquer outra regra.
+Uma métrica baseada na diferença de profundidade entre nariz e ombros, testada
+no início, mostrou-se dependente demais da pessoa e da posição para funcionar
+sem calibração a cada sessão. A diferença entre ombros e quadril, que a
+substituiu, foi protegida por um portão de vista frontal, cujo limiar dependia
+da distância sem que isso fosse percebido durante meses, porque a interface não
+mostrava se o portão estava aberto. Durante os ajustes, o painel de depuração
+chegou a exibir valores de referência diferentes do usado pela regra, o que
+levava a calibrar contra um número que não era o aplicado; o limiar passou a ser
+uma constante única, consultada pelos dois. A sequência terminou com a retirada
+da regra (Seção~\ref{sub:res_postura}). A lição é que um limiar fixo sobre uma
+grandeza estimada não se transfere entre corpos nem entre distâncias, e que a
+falta de instrumentação permitiu ao defeito passar despercebido.
+
+\subsubsection{Formulação dos classificadores}
+O classificador de postura passou por três formulações. A primeira tratava a
+postura como problema binário, correta ou incorreta, o que descartava a
+informação de qual desvio corrigir; a segunda tratava cada desvio como classe
+exclusiva, premissa incorreta, porque os desvios coexistem; a final, multirrótulo,
+tem a mesma estrutura do avaliador por regras, o que tornou a comparação direta.
+Com poucos participantes, a rede neural tendia a memorizar as pessoas do treino,
+e uma \textit{random forest} testada para a análise de importância previu ausência
+de desvio para todas as amostras de teste, o que levou a adotar o modelo linear
+nessa análise. A comparação desvio a desvio, e não pelo F1 macro, foi o que
+levou à arquitetura híbrida: o agregado escondia que regras e modelo ganham em
+desvios diferentes, porque o ganho em um compensava a perda no outro.
+
+A escolha do modelo de OF também precisou ser refeita duas vezes. A primeira
+versão escolhia pelo F1 com limiar fixo em 0,5, e a decisão saía de uma
+comparação entre valores todos próximos de zero, 0,082 contra 0,017 e 0,009,
+isto é, entre ruídos: com cerca de 25\% de positivos, um modelo pode separar bem
+as classes e quase nunca ultrapassar 0,5, porque ordenar bem e estar calibrado
+são problemas distintos. Medidos pela precisão média, os três melhores
+candidatos ficaram entre 0,41 e 0,46, contra a prevalência de 0,25, o que
+mostrou que havia sinal; a escolha passou ao ponto de operação, com limiares a
+partir de 0,05~\eqref{eq:fbeta}. Em seguida, duas execuções com a mesma semente
+e os mesmos dados deram 0,456 e 0,439 ao mesmo candidato e inverteram a ordem
+entre os conjuntos de atributos. A causa não era a semente: a biblioteca de
+operações numéricas usada pelo TensorFlow reordena as somas em ponto flutuante
+entre execuções. Desligá-la e exigir operações deterministas tornou o treino
+reproduzível, mas reproduzir não bastava para escolher, o que levou ao estudo
+com cinco sementes da Seção~\ref{sub:postura_modelo}. No mesmo estudo, o piso
+de precisão fixo em 0,40 deu lugar a 1,5 vez a prevalência: o valor absoluto
+descartava, por 0,043 de precisão, o limiar de 0,25, melhor em revocação, em F1
+e em postura incorreta liberada.
+
+No classificador de passos, o ganho veio de duas correções de
+sinal com causa mecânica, e não de um modelo maior: a normalização pelo tronco, em
+vez da largura dos ombros, e a rotação com sinal, em vez do módulo
+(Tabela~\ref{tab:estrategias}).
+
+\subsubsection{Da sequência fixa ao desafio sem fim}
+A primeira versão do modo Desafio percorria uma lista predefinida de passos e
+terminava quando a lista se esgotava. Ela foi substituída pelo sorteio guiado
+pela gramática de transições (Fig.~\ref{fig:gramatica}), que faz a sessão
+durar o tempo escolhido e acompanha o que o praticante de fato executa. O
+teste de reprodução das gravações expôs um ponto cego da trava que impede
+contar a mesma execução duas vezes: quando o classificador lia o passo pedido
+como o passo recém-contado, toda decisão era descartada e o pedido não mudava.
+Um participante simulado ficou até 131~s parado na abertura pedida depois do
+giro em linha, justamente no par que o classificador separa pior e em um estado
+do qual só se sai para a abertura. O tempo-limite de 12~s resolveu o bloqueio
+sem pontuar quem insiste no mesmo passo, e a tela passou a mostrar, ao lado do
+passo pedido, o passo lido, para que a pessoa perceba que está sendo vista. O
+Desafio passou a ser o modo padrão depois que sessões inteiras rodaram no modo
+Livre, sem cobrança de passos, por ninguém ter notado o seletor.
+
+\subsubsection{Detecção de re-pisada}
+Foram feitas duas tentativas de acusar a re-pisada, em que o praticante pisa de
+novo com o pé que já sustenta o peso em vez de transferi-lo, e as duas foram
+descartadas (Tabela~\ref{tab:repisada}). A primeira, geométrica, procurava o
+deslocamento do pé de apoio com o outro pé parado; calibrada sobre as gravações
+corretas sem nenhum falso positivo, não detectou nenhuma das seis a oito
+re-pisadas feitas em uma sessão de teste. Levantar o pé de apoio leva o quadril
+ao centro, o pé sobe pouco em relação ao comprimento da perna, e em 14\% dos
+quadros os tornozelos estavam na borda inferior da imagem ou fora dela; além
+disso, a câmera frontal não mede o eixo frente--trás, em que levantar o pé e
+deslocá-lo produzem o mesmo sinal. A segunda tentativa identificava, em cada
+tempo do compasso, qual pé se movia mais, e acusava o mesmo pé em dois tempos
+consecutivos; foi a única técnica cujos disparos coincidiram com as re-pisadas,
+mas em seguida não acusou nenhuma em 64 tempos de uma sessão correta e
+contradisse o apoio exibido na tela em seis compassos, o que exigiria rever o
+contador de acertos. O tema foi adiado. As medições vieram de um único
+praticante e de um único enquadramento.
+
+\begin{table}[t]
+\centering
+\caption{Técnicas avaliadas para a re-pisada: erros acusados em 98~s de dança
+correta e disparos em 55~s com seis a oito re-pisadas, em gravações distintas
+das da Tabela~\ref{tab:faixa}}
+\label{tab:repisada}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{4.6cm}cc}
+\hline
+\textbf{Técnica} & \textbf{Correta} & \textbf{Re-pisadas} \\
+\hline
+Faixa neutra 0,45--0,55 (configuração final) & 0 & 3 \\
+Faixa neutra 0,40--0,60 & 7 & 14 \\
+Deslocamento do pé de apoio (geométrica) & 0 & 0 \\
+Meia troca que retorna & 2 & 0 \\
+Apoio mais longo que o dobro do usual & 12 & 8 \\
+Mais de uma batida no mesmo apoio & 27 & 19 \\
+Pé que se move em cada tempo & 2 & 10 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Erros silenciosos nos dados}
+Os problemas mais custosos foram os silenciosos, que não geram erro e só se
+manifestam no desempenho do modelo. A rotulagem, feita inicialmente à mão na
+planilha, passou para o momento da captura, porque os \textit{scripts} de treino
+identificam cada classe por correspondência exata do rótulo. Quando a mesma
+planilha passou a receber dados de postura e de movimento, verificou-se que o
+treino de postura contaria cada amostra de movimento como exemplo de postura
+correta, pois o alvo era montado apenas a partir dos rótulos de desvio; os
+\textit{scripts} passaram a filtrar explicitamente os rótulos. A separação de
+participantes por intervalos de 5~min fundiu duas pessoas gravadas em sequência
+na coleta de passos, e a validação passou a rodar com seis grupos onde havia
+sete pessoas, medindo memorização em vez de generalização. O sintoma foi uma taxa
+de amostragem aparente de 18 a 20~Hz em gravações feitas a 10~Hz; a correção
+foi um corte manual e, na origem, o código de participante no rótulo. A coluna de
+data e hora da planilha, com resolução de 1~s, também não serve de eixo de tempo
+para gravações a 10~Hz, em que dez amostras compartilham o mesmo valor; o eixo
+real é o tempo decorrido registrado no rótulo. Travas no aplicativo impedem
+outros erros do mesmo tipo: a gravação de trajetória só é habilitada com um passo
+selecionado, é interrompida ao pausar ou trocar o rótulo, e um toque na camada de
+pausa, que antes atravessava a sobreposição e acionava os botões de captura, passou
+a ser bloqueado.
+
+\subsubsection{Divergência entre treino e aplicativo}
+O classificador recebe números sem nome, e uma permutação de colunas ou uma
+fórmula ligeiramente diferente não produz erro, apenas um passo errado na tela.
+O vetor de referência (Seção~\ref{sub:embarque}) encontrou dois defeitos reais
+antes do teste em aparelho: a janela era emitida antes de o \textit{buffer}
+encher, com 42 amostras cobrindo 4,2~s em vez de 45 cobrindo 4,5~s, e o teste do
+sinal da rotação usava a primeira amostra sintética, em que o seno da rotação é
+zero, e portanto testava o sinal de zero. Quando a calibração da rotação foi
+retirada, a melhor janela passou de 3~s para 4,5~s, e foi a leitura do
+comprimento da janela a partir dos metadados que impediu o teste de continuar
+aprovando a configuração antiga.
+
+\subsubsection{Decisões de interface}
+A interface foi construída antes dos módulos de análise, sobre dados
+simulados, e cada tela passou a ler dados reais à medida que o módulo
+correspondente ficou pronto. Essa ordem permitiu validar o fluxo de uso cedo,
+mas deixou elementos do desenho original que não correspondiam ao que o sistema
+fazia. Optou-se por não exibir uma nota de sessão: sem uma fórmula calibrada com
+praticantes, não há critério defensável para considerar boa ou ruim uma
+proporção de 70\% do tempo com postura correta, e uma nota arbitrária levaria o
+praticante a conclusões sem fundamento; por isso o resultado mostra as medições
+e não as colore por faixas. Ícones de notificações, filtros e configurações,
+que não levavam a nenhuma função, foram removidos, e o pulso animado da batida e
+as mensagens contextuais da tela de treino, que vinham do desenho com dados
+simulados, saíram quando os módulos reais passaram a alimentar o painel. Pelo
+mesmo critério de não afirmar o que o sistema não faz, o indicador de
+privacidade acompanha o que de fato sai do aparelho: declara coleta ativa
+apenas quando o envio está configurado e o modo coleta está ligado, e
+funcionamento inteiramente local nos demais casos. Antes, bastava o envio estar
+configurado na compilação para o indicador anunciar coleta, mesmo sem nada
+sendo enviado. O mesmo interruptor retirou o aparato de coleta da tela de quem
+apenas treina. O uso no aparelho também orientou ajustes: em uma
+tela de 1080 por 2400 pixels, rótulos por extenso quebravam linhas e foram
+abreviados, e o seletor de rótulo da coleta passou a abrir em tela cheia, porque
+opções pequenas eram difíceis de acertar para quem está de pé, longe do
+celular.
+
+\subsubsection{Dificuldades de implementação}
+O MediaPipe não oferece biblioteca nativa para a arquitetura do emulador
+Android, o que obrigou a conduzir todos os testes em aparelhos físicos; o
+aplicativo passou a manter a câmera em funcionamento e a informar a
+indisponibilidade da pose quando a biblioteca não carrega. A troca rápida entre
+câmeras provocava o encerramento abrupto do aplicativo por falha de acesso à
+memória no código nativo, porque o estimador era liberado na \textit{thread}
+principal enquanto a \textit{thread} de análise ainda o usava; a correção
+sincronizou o acesso e passou a descartar inicializações de câmera tornadas
+obsoletas. No treinamento, a separação do subconjunto de validação interna
+tomava os últimos exemplos na ordem recebida, e, como a coleta fora feita em
+blocos por desvio, a validação recaía quase toda sobre um único rótulo; os
+exemplos passaram a ser embaralhados antes da separação.
+
+\subsection{Ameaças à Validade e Limitações}
+\label{sub:limitacoes}
+
+As ameaças à validade são organizadas nas quatro categorias usuais da pesquisa
+experimental em engenharia: de construto, interna, externa e de
+conclusão~\cite{wohlin2012experimentation}.
+
+\textit{Validade de construto.} O rótulo de cada gravação de passo e de cada
+captura de postura foi definido pelo que o participante foi instruído a
+executar, e não por avaliação independente da execução; uma execução hesitante
+ou incorreta recebe o mesmo rótulo de uma correta. A auditoria das gravações de
+abertura e giro em linha por descritores de rotação mitiga, mas não elimina,
+esse risco. Na postura, a coleta induziu um desvio por vez, de modo que a medida
+de desempenho não cobre desvios simultâneos, e a inclinação lateral do tronco não
+tem dados rotulados. A latência registrada é um piso, que não inclui o desenho
+na tela.
+
+\textit{Validade interna.} A separação de participantes nas coletas antigas
+dependeu de intervalos entre capturas e de um corte manual, procedimento que já
+falhou uma vez e foi corrigido; a escolha da arquitetura embarcada e da
+combinação de regras e modelo usou as mesmas dobras que as medem, o que
+introduz viés de seleção, da ordem da diferença entre as alternativas. A
+calibração da marcação de peso e os experimentos de re-pisada usaram um único
+praticante e um único enquadramento.
+
+\textit{Validade externa.} O conjunto de passos tem sete participantes e uma
+execução de cada passo por pessoa; com esse tamanho, uma dobra ruim representa um
+sétimo do resultado, e não é possível distinguir um modelo que generaliza de um
+que funciona para quem dança de forma parecida com os participantes do treino.
+Todas as gravações de passos são frontais, e a rotação, que distingue o par mais
+difícil, é justamente o que uma câmera frontal mede pior. O enquadramento não
+foi controlado por nenhum guia em tempo real durante as coletas, de modo que a
+distância à câmera é uma variável livre em todos os dados. O guia incorporado
+depois ao aplicativo tira sua janela de distância dessas mesmas gravações,
+todas frontais e de sete participantes; ela é a melhor referência disponível,
+mas não foi validada com praticantes novos. O desempenho
+computacional foi medido em dois aparelhos da mesma fabricante, com apenas
+quatro sessões no segundo, e o estimador é monocular, de modo
+que a profundidade, de que dependem os ombros à frente, é a coordenada menos
+confiável em qualquer aparelho.
+
+\textit{Validade de conclusão.} As diferenças entre as arquiteturas e entre as
+versões da biblioteca de aprendizado são da mesma ordem que a variação entre
+dobras; por isso, os resultados foram apresentados como faixas, sem afirmar a
+superioridade de uma alternativa por diferenças na terceira casa decimal. A
+calibração da marcação de peso mediu apenas a especificidade, a tolerância
+rítmica de 15\% ainda não foi calibrada com praticantes, e o julgamento por
+pisadas foi medido em uma única gravação, amostrada a 10~Hz. O limiar de 0,25
+do classificador de postura foi calibrado com as mesmas dobras que medem o
+desempenho híbrido, o que introduz viés de seleção, e, nesse ponto, três de cada
+cinco avisos de ombros à frente são falsos; além disso, esse classificador
+% >>> PENDENTE-FELIPE-02 (2/4): apagar a oração seguinte se o teste no aparelho for feito.
+ainda não foi conferido em aparelho. O
+teste de reprodução do Desafio roda sobre as gravações usadas no treino e,
+portanto, mede o comportamento do modo, e não a acurácia em campo.
+% >>> PENDENTE-FELIPE-01 (5/7): limitações do teste com usuários.
+\pendente{FELIPE-01: acrescentar
+limitações dos testes com usuários, se realizados}
+
+% =============================================================================
+\section{Conclusão}
+\label{sec:conclusao}
+
+Este trabalho apresentou o Dança~AI, aplicativo Android que analisa em tempo
+real a transferência de peso, a postura, o ritmo e os passos de praticantes de
+forró universitário, com toda a inferência executada no próprio
+\textit{smartphone}. O classificador dos seis passos atingiu de 0,93 a 0,94 de
+acurácia por janela e 0,98 por gravação sob validação entre participantes, acima
+da meta do plano de trabalho, com erros concentrados nos pares que compartilham
+a mecânica do início da execução e acerto pleno no único passo que gira no
+sentido oposto. A estimativa de pose operou com mediana de 24 quadros por
+segundo e latência mediana de 52~ms. Na postura, a medição mostrou que uma regra
+fixa sobre a profundidade estimada não se transfere entre distâncias, e o desvio
+correspondente passou a um classificador embarcado que recebe a distância como
+entrada, em uma avaliação híbrida com as regras geométricas que reduziu a
+postura incorreta liberada de 0,578 para 0,158.
+
+As perguntas de pesquisa da Seção~\ref{sub:objetivos} têm as seguintes
+respostas. \textbf{QP1:} sim; o classificador atingiu de 0,93 a 0,94 por janela e
+0,98 por gravação em pessoas não vistas no treino, acima dos 85\% previstos, com a
+ressalva de que sete participantes não bastam para afirmar generalização ampla.
+\textbf{QP2:} em parte; regras sobre o plano da imagem bastam para ombro caído e
+inclinação lateral, mas a projeção dos ombros à frente, que depende da
+profundidade estimada, não admite limiar fixo e exige um modelo que receba a
+distância como entrada, o que levou à avaliação híbrida embarcada.
+\textbf{QP3:} sim, no que foi medido; a latência mediana
+ficou entre 34~ms e 80~ms em todas as sessões, embora houvesse picos acima de
+200~ms e duas sessões abaixo de 20 quadros por segundo. \textbf{QP4:} pelo
+julgamento por fase sobre uma base de tempo única, que data cada pisada pelo
+instante de captura do quadro, descontado o atraso da medida, e cada batida pelo
+instante em que se torna audível, e pela escolha do pouso do pé, e não da troca
+de peso, como evento julgado; a validação empírica desse método com praticantes
+permanece pendente.
+A Tabela~\ref{tab:objetivos} resume a situação dos objetivos específicos.
+
+\begin{table}[t]
+\centering
+\caption{Objetivos específicos e situação na entrega}
+\label{tab:objetivos}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{3.4cm}p{1.6cm}p{3.2cm}}
+\hline
+\textbf{Objetivo} & \textbf{Situação} & \textbf{Observação} \\
+\hline
+1. Critérios e limiares & Parcial & limiares medidos; 5$^\circ$ e 10$^\circ$
+ajustados em teste, sem calibração com praticantes \\
+2. Arquitetura & Concluído & Fig.~\ref{fig:arquitetura} \\
+3. Transferência de peso & Concluído & máquina de estados calibrada \\
+% >>> PENDENTE-FELIPE-02 (3/4): tirar "conferência em aparelho pendente" se o teste for feito.
+4. Postura & Concluído & híbrido embarcado, limiar calibrado em 0,25;
+conferência em aparelho pendente \\
+5. Ritmo & Parcial & implementado; medição preliminar em uma gravação \\
+6. Passos, Livre e Desafio & Concluído & 0,93--0,94 por janela \\
+% >>> PENDENTE-FELIPE-01 (6/7): objetivo 7, experiência de uso.
+7. Avaliação & Parcial & latência e acurácia medidas;
+\pendente{FELIPE-01: experiência de uso} \\
+\hline
+\end{tabular}
+\end{table}
+
+O desenvolvimento deixou três lições de alcance mais geral. Em um sistema que
+compara movimento e som, a base de tempo é parte do método, e não um detalhe de
+implementação: os dois vieses do módulo de ritmo eram invisíveis na interface e
+só apareceram quando se perguntou em que instante exato cada evento era medido.
+Em um sistema que depende de dados rotulados e de modelos exportados, os erros
+mais custosos são os silenciosos, e a proteção mais eficaz foi transformá-los em
+verificações explícitas: rotulagem no momento da captura, filtros nos
+\textit{scripts} e um vetor de referência entre o treino e o aplicativo. E
+limiares fixos sobre grandezas estimadas exigem medição em toda a faixa de uso,
+porque o defeito do portão de postura só apareceu quando se contou quantas
+capturas ele de fato avaliava.
+
+Como desdobramentos, destacam-se a ampliação das coletas, com mais participantes,
+outros ângulos de câmera e desvios posturais simultâneos, que permitiria
+reavaliar o classificador de postura e recalibrar seu limiar; a validação do
+guia de enquadramento com praticantes novos e o registro do enquadramento junto
+com cada captura, que tornaria comparáveis as coletas futuras; a gravação do
+andamento junto com as trajetórias, que
+permitiria janelas do tamanho de um ciclo conhecido; a comparação por DTW com
+execuções de instrutores para avaliar a qualidade do passo; a calibração da
+tolerância rítmica; e a ponderação do índice de sessão entre os módulos,
+calibrada com praticantes e aplicável às medições já registradas.
+% >>> PENDENTE-FELIPE-02 (4/4): tirar "a conferência do classificador de postura em
+% aparelho" da frase seguinte se o teste for feito.
+No curto
+prazo, restam a conferência do classificador de postura em aparelho e o registro
+do modelo do aparelho junto com as métricas de desempenho de cada sessão.
+% >>> PENDENTE-FELIPE-01 (7/7): revisar a conclusão depois do teste com usuários.
+\pendente{FELIPE-01: revisar após os testes com usuários}
+
+\section*{Agradecimentos}
+
+F. S. Medeiros e J. L. M. Cilli agradecem ao orientador, José Alberto Ferreira
+Filho, e ao coorientador, Marcelo José Rovai, pelo acompanhamento ao longo do
+trabalho; ao Forró de Segunda, grupo de forró da UNIFEI, e à sua comunidade de
+praticantes; e aos participantes das coletas, que cederam seu tempo e seus
+movimentos para a construção dos conjuntos de dados.
+% >>> PENDENTE-FELIPE-06: participantes das coletas nos agradecimentos.
+\pendente{FELIPE-06: nomear
+os participantes das coletas ou manter a menção genérica}
+
+% =============================================================================
+% Referências na ordem da primeira citação (padrão IEEE).
+\begin{thebibliography}{00}
+
+\bibitem{porto2023ressignificando} R. T. Porto and V. L. B. dos Santos,
+``Ressignificando a ação de conduzir na dança de salão: uma revisão
+bibliográfica de produções acadêmicas,'' \emph{Rev. Bras. Estud. Presença},
+vol. 13, no. 3, Art. no. e128163, 2023, doi: 10.1590/2237-2660128163vs02.
+
+\bibitem{havt2026dancar} J. Havt, J. A. B. Ribeiro, D. C. Naranjo García, and
+I. Crochemore-Silva, ``Dançar a dois: um estudo da relação das danças de salão
+com o conceito ampliado de saúde,'' \emph{Pensar a Prática}, vol. 29, 2026,
+doi: 10.5216/rpp.v29.84392.
+
+\bibitem{fonseca2012} R. M. G. Fonseca, R. L. Vecchi, and E. F. Gama,
+``Influência do treinamento de dança de salão na percepção corporal de mulheres
+adultas,'' \emph{Motriz: Rev. Educ. Fís.}, vol. 18, no. 1, pp. 200--207, 2012,
+doi: 10.5016/1980-6574.2012v18n1p200.
+
+\bibitem{rodrigues2011} P. H. Rodrigues, J. F. L. Filho, C. R. M. dos Santos,
+and S. R. Correa, ``Imagem corporal de praticantes de dança de salão,''
+\emph{Rev. Bras. Ciênc. Mov.}, vol. 19, no. 3, pp. 49--57, 2011.
+
+\bibitem{paiva2019danca} E. P. de Paiva, F. B. Loures, and S. M. Marinho,
+``Dança de salão na prevenção de quedas em idosos: estudo caso controle,''
+\emph{Rev. Cuidarte}, vol. 10, no. 3, Art. no. e850, 2019,
+doi: 10.15649/cuidarte.v10i3.850.
+
+\bibitem{schmidt2011motor} R. A. Schmidt and T. D. Lee, \emph{Motor Control and
+Learning: A Behavioral Emphasis}, 5th ed. Champaign, IL, USA: Human Kinetics,
+2011.
+
+\bibitem{wulf2010motorskill} G. Wulf, C. Shea, and R. Lewthwaite, ``Motor skill
+learning and performance: A review of influential factors,'' \emph{Med. Educ.},
+vol. 44, no. 1, pp. 75--84, 2010.
+
+\bibitem{lugaresi2019mediapipe} C. Lugaresi \emph{et al.}, ``MediaPipe: A
+framework for building perception pipelines,'' 2019, \emph{arXiv:1906.08172}.
+
+\bibitem{bazarevsky2020blazeposeondevicerealtimebody} V. Bazarevsky,
+I. Grishchenko, K. Raveendran, T. Zhu, F. Zhang, and M. Grundmann, ``BlazePose:
+On-device real-time body pose tracking,'' 2020, \emph{arXiv:2006.10204}.
+
+\bibitem{lee2019ondevice} J. Lee \emph{et al.}, ``On-device neural net inference
+with mobile GPUs,'' 2019, \emph{arXiv:1907.01989}.
+
+\bibitem{Qu2024} J. Qu, ``A dance movement quality evaluation model using
+transformer encoder and convolutional neural network,'' \emph{Sci. Rep.},
+vol. 14, no. 1, Art. no. 32058, Dec. 2024, doi: 10.1038/s41598-024-83608-9.
+
+\bibitem{danceformer} H. Zhao, B. Du, Y. Jia, and H. Zhao, ``DanceFormer: Hybrid
+transformer model for real-time dance pose estimation and feedback,''
+\emph{Alexandria Eng. J.}, vol. 121, pp. 66--76, 2025,
+doi: 10.1016/j.aej.2025.01.073.
+
+\bibitem{THARATIPYAKUL2024e36589} A. Tharatipyakul, T. Srikaewsiew, and
+S. Pongnumkul, ``Deep learning-based human body pose estimation in providing
+feedback for physical movement: A review,'' \emph{Heliyon}, vol. 10, no. 17,
+Art. no. e36589, 2024, doi: 10.1016/j.heliyon.2024.e36589.
+
+\bibitem{silva2022aspectos} C. C. da Silva, ``Aspectos históricos das festas e
+festividades de forró no Brasil,'' \emph{Em Tempo de Histórias}, no. 40,
+pp. 181--194, Jan./Jun. 2022, doi: 10.26512/emtempos.v1i40.42122.
+
+\bibitem{latyshev2024computer} M. Latyshev, G. Lopatenko, V. Shandryhos,
+O. Yarmoliuk, M. Pryimak, and I. Kvasnytsia, ``Computer vision technologies for
+human pose estimation in exercise: Accuracy and practicality,'' in \emph{Proc.
+Int. Sci. Conf. Society. Integration. Education.}, vol. 2, 2024, pp. 626--636.
+
+\bibitem{LATRECHE2023112826} A. Latreche, R. Kelaiaia, A. Chemori, and
+A. Kerboua, ``Reliability and validity analysis of MediaPipe-based measurement
+system for some human rehabilitation motions,'' \emph{Measurement}, vol. 214,
+Art. no. 112826, 2023, doi: 10.1016/j.measurement.2023.112826.
+
+\bibitem{bora2023real} J. Bora, S. Dehingia, A. Boruah, A. A. Chetia, and
+D. Gogoi, ``Real-time Assamese sign language recognition using MediaPipe and
+deep learning,'' \emph{Procedia Comput. Sci.}, vol. 218, pp. 1384--1393, 2023.
+
+\bibitem{mediapipe2024pose} Google, ``Pose landmark detection guide,'' Google AI
+Edge, MediaPipe Solutions. [Online]. Available:
+\url{https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker}.
+Accessed: Nov. 2026.
+
+\bibitem{li2020edgeai} E. Li, L. Zeng, Z. Zhou, and X. Chen, ``Edge AI:
+On-demand accelerating deep neural network inference via edge computing,''
+\emph{IEEE Trans. Wireless Commun.}, vol. 19, no. 1, pp. 447--457, 2020,
+doi: 10.1109/TWC.2019.2946140.
+
+\bibitem{zhang2020mobipose} J. Zhang \emph{et al.}, ``MobiPose: Real-time
+multi-person pose estimation on mobile devices,'' in \emph{Proc. 18th Conf.
+Embedded Netw. Sensor Syst. (SenSys)}, 2020, pp. 136--149.
+
+\bibitem{plos_feedback_delay} T. Honda, M. Hirashima, and D. Nozaki,
+``Adaptation to visual feedback delay influences visuomotor learning,''
+\emph{PLoS ONE}, vol. 7, no. 5, Art. no. e37900, 2012,
+doi: 10.1371/journal.pone.0037900.
+
+\bibitem{pmc_movement_feedback_assist} M. Ewerton \emph{et al.}, ``Assisting
+movement training and execution with visual and haptic feedback,''
+\emph{Front. Neurorobot.}, vol. 12, Art. no. 24, 2018,
+doi: 10.3389/fnbot.2018.00024.
+
+\bibitem{stanford_ai_dance_coaching} R. Nair, A. Yang, and H. Zhou, ``AI-powered
+dance coaching via pose estimation, vision transformers and dynamic time
+warping,'' Stanford Univ., Stanford, CA, USA,
+CS231N Tech. Rep., 2025. [Online]. Available:
+\url{https://cs231n.stanford.edu/2025/papers/CS_231N_Final_Project__Latex_Writeup_Update%20-%20Henry%20Jingsong%20Zhou.pdf}
+
+\bibitem{sigrist2013augmented} R. Sigrist, G. Rauter, R. Riener, and P. Wolf,
+``Augmented visual, auditory, haptic, and multimodal feedback in motor learning:
+A review,'' \emph{Psychon. Bull. Rev.}, vol. 20, no. 1, pp. 21--53, 2013,
+doi: 10.3758/s13423-012-0333-8.
+
+\bibitem{salmoni1984knowledge} A. W. Salmoni, R. A. Schmidt, and C. B. Walter,
+``Knowledge of results and motor learning: A review and critical reappraisal,''
+\emph{Psychol. Bull.}, vol. 95, no. 3, pp. 355--386, 1984.
+
+\bibitem{repp2013sms} B. H. Repp and Y.-H. Su, ``Sensorimotor synchronization:
+A review of recent research (2006--2012),'' \emph{Psychon. Bull. Rev.}, vol. 20,
+no. 3, pp. 403--452, 2013, doi: 10.3758/s13423-012-0371-2.
+
+\bibitem{whitton2023sms} S. Whitton and F. Jiang, ``Sensorimotor synchronization
+with visual, auditory, and tactile modalities,'' \emph{Psychol. Res.}, vol. 87,
+no. 7, pp. 2204--2217, 2023, doi: 10.1007/s00426-023-01801-3.
+
+\bibitem{karageorghis2019dance} C. I. Karageorghis, L. P. Lyne, M. Bigliassi,
+and P. Vuust, ``Effects of auditory rhythm on movement accuracy in dance
+performance,'' \emph{Hum. Mov. Sci.}, vol. 67, Art. no. 102511, 2019,
+doi: 10.1016/j.humov.2019.102511.
+
+\bibitem{bood2013running} R. J. Bood, M. Nijssen, J. van der Kamp, and
+M. Roerdink, ``The power of auditory-motor synchronization in sports: Enhancing
+running performance by coupling cadence with the right beats,'' \emph{PLoS ONE},
+vol. 8, no. 8, Art. no. e70758, 2013, doi: 10.1371/journal.pone.0070758.
+
+\bibitem{rose2019metronome} D. Rose, Y. Delevoye-Turrell, L. Ott, L. E. Annett,
+and P. J. Lovatt, ``Music and metronomes differentially impact motor timing in
+people with and without Parkinson's disease: Effects of slow, medium, and fast
+tempi on entrainment and synchronization performances in finger tapping, toe
+tapping, and stepping on the spot tasks,'' \emph{Parkinson's Dis.}, vol. 2019,
+Art. no. 6530838, 2019, doi: 10.1155/2019/6530838.
+
+\bibitem{bulling2014tutorial} A. Bulling, U. Blanke, and B. Schiele, ``A
+tutorial on human activity recognition using body-worn inertial sensors,''
+\emph{ACM Comput. Surv.}, vol. 46, no. 3, Art. no. 33, 2014,
+doi: 10.1145/2499621.
+
+\bibitem{banos2014window} O. Banos, J.-M. Galvez, M. Damas, H. Pomares, and
+I. Rojas, ``Window size impact in human activity recognition,'' \emph{Sensors},
+vol. 14, no. 4, pp. 6474--6499, 2014, doi: 10.3390/s140406474.
+
+\bibitem{ruiz2023dl_timeseries} N. M. Foumani, L. Miller, C. W. Tan, G. I. Webb,
+G. Forestier, and M. Salehi, ``Deep learning for time series classification and
+extrinsic regression: A current survey,'' \emph{ACM Comput. Surv.}, 2024,
+doi: 10.1145/3649448.
+
+\bibitem{bursa2023tflite} S. {\"O}. Bursa, {\"O}. Durmaz {\.I}ncel, and
+G. I{\c{s}}{\i}klar Alptekin, ``Building lightweight deep learning models with
+TensorFlow Lite for human activity recognition on mobile devices,'' \emph{Ann.
+Telecommun.}, vol. 78, no. 11, pp. 687--702, 2023,
+doi: 10.1007/s12243-023-00962-x.
+
+\bibitem{roggio2024pose} F. Roggio, B. Trovato, M. Sortino, and G. Musumeci,
+``A comprehensive analysis of the machine learning pose estimation models used
+in human movement and posture analyses: A narrative review,'' \emph{Heliyon},
+vol. 10, no. 21, Art. no. e39977, 2024, doi: 10.1016/j.heliyon.2024.e39977.
+
+\bibitem{saeb2017need} S. Saeb, L. Lonini, A. Jayaraman, D. C. Mohr, and
+K. P. Kording, ``The need to approximate the use-case in clinical machine
+learning,'' \emph{GigaScience}, vol. 6, no. 5, pp. 1--9, 2017,
+doi: 10.1093/gigascience/gix019.
+
+\bibitem{gholamian2020loso} D. Gholamiangonabadi, N. Kiselov, and K. Grolinger,
+``Deep neural networks for human activity recognition with wearable sensors:
+Leave-one-subject-out cross-validation for model selection,'' \emph{IEEE
+Access}, vol. 8, pp. 133982--133994, 2020, doi: 10.1109/ACCESS.2020.3010715.
+
+\bibitem{sokolova2009systematic} M. Sokolova and G. Lapalme, ``A systematic
+analysis of performance measures for classification tasks,'' \emph{Inf. Process.
+Manage.}, vol. 45, no. 4, pp. 427--437, 2009, doi: 10.1016/j.ipm.2009.03.002.
+
+\bibitem{levy2024v} M. Levy and A. Shrivastava, ``V-VIPE: Variational view
+invariant pose embedding,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern
+Recognit. (CVPR)}, 2024, pp. 1633--1642.
+
+\bibitem{dynamic_dance_warping} S. Ferguson, E. Schubert, and C. J. Stevens,
+``Dynamic dance warping: Using dynamic time warping to compare dance movement
+performed under different conditions,'' in \emph{Proc. 1st Int. Workshop
+Movement Comput. (MOCO)}, Paris, France, 2014, doi: 10.1145/2617995.2618012.
+
+\bibitem{nielsen1994enhancing} J. Nielsen, ``Enhancing the explanatory power of
+usability heuristics,'' in \emph{Proc. SIGCHI Conf. Human Factors Comput. Syst.
+(CHI)}, Boston, MA, USA, 1994, pp. 152--158, doi: 10.1145/191666.191729.
+
+\bibitem{breiman2001random} L. Breiman, ``Random forests,'' \emph{Mach. Learn.},
+vol. 45, no. 1, pp. 5--32, 2001, doi: 10.1023/A:1010933404324.
+
+\bibitem{srivastava2014dropout} N. Srivastava, G. Hinton, A. Krizhevsky,
+I. Sutskever, and R. Salakhutdinov, ``Dropout: A simple way to prevent neural
+networks from overfitting,'' \emph{J. Mach. Learn. Res.}, vol. 15, no. 56,
+pp. 1929--1958, 2014.
+
+\bibitem{abadi2016tensorflow} M. Abadi \emph{et al.}, ``TensorFlow: A system for
+large-scale machine learning,'' in \emph{Proc. 12th USENIX Symp. Oper. Syst.
+Des. Implement. (OSDI)}, 2016, pp. 265--283.
+
+\bibitem{kingma2015adam} D. P. Kingma and J. Ba, ``Adam: A method for
+stochastic optimization,'' in \emph{Proc. 3rd Int. Conf. Learn. Represent.
+(ICLR)}, San Diego, CA, USA, 2015, arXiv:1412.6980.
+
+\bibitem{pedregosa2011scikit} F. Pedregosa \emph{et al.}, ``Scikit-learn:
+Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12,
+pp. 2825--2830, 2011.
+
+\bibitem{jacob2018quantization} B. Jacob \emph{et al.}, ``Quantization and
+training of neural networks for efficient integer-arithmetic-only inference,''
+in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018,
+pp. 2704--2713, doi: 10.1109/CVPR.2018.00286.
+
+\bibitem{wohlin2012experimentation} C. Wohlin, P. Runeson, M. H{\"o}st,
+M. C. Ohlsson, B. Regnell, and A. Wessl{\'e}n, \emph{Experimentation in Software
+Engineering}. Berlin, Germany: Springer, 2012, doi: 10.1007/978-3-642-29044-2.
+
+\end{thebibliography}
+
+% >>> PENDENTE-AUTORES-03: trocar a1.png e a2.png pelas fotos dos autores.
+% Biografias: as fotos a1.png e a2.png são as do template, usadas como
+% marcador. Substituir pelas fotos dos autores (1 in x 1,25 in).
+\begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a1.png}}]{Felipe Santana Medeiros}
+% >>> PENDENTE-FELIPE-07: biografia do Felipe.
+\pendente{FELIPE-07: biografia do Felipe: cidade e ano de nascimento, previsão de
+conclusão, projetos ou estágios, interesses de pesquisa e experiência com dança}
+\end{IEEEbiography}
+
+    \begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a2.png}}]{João Luiz de Miranda Cilli}
+nasceu em Ribeirão Preto, SP, Brasil, em 2003. É estudante de Engenharia de Computação na
+Universidade Federal de Itajubá (UNIFEI), Itajubá, MG, Brasil, com conclusão
+prevista para dezembro de 2026.
+
+Lecionou informática e robótica básica para crianças de escola pública. Seus
+interesses de pesquisa incluem visão computacional, aprendizado de máquina,
+sistemas embarcados e automação de processos.
+
+Dança forró há quatro anos e dá aulas há três. Integrou o Forró de Segunda,
+grupo de forró da UNIFEI, e atualmente integra o grupo Pé Descalço. Venceu dois
+campeonatos de improviso de forró.
+\end{IEEEbiography}
+
+\EOD
+
+\end{document}
