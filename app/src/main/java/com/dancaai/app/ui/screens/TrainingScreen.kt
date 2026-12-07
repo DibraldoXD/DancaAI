@@ -448,8 +448,15 @@ fun TrainingScreen(
         metronome.pattern = config.beatPattern
         cameraViewRef.value?.clearPauseBeat()
     }
-    LaunchedEffect(countingDown) {
-        if (!countingDown) return@LaunchedEffect
+    // A guarda le o valor da composicao, e nao o estado vivo. No inicio automatico,
+    // o efeito acima liga `countingDown` no mesmo quadro em que este efeito nasce
+    // com a chave `false`; lendo o estado vivo, essa instancia velha entrava na
+    // contagem, tocava o primeiro bipe e era cancelada pela troca de chave, e o
+    // `finally` desligava `countingDown` antes de a instancia nova rodar. Na tela:
+    // o "5" aparecia e sumia, e o metronomo nunca ligava.
+    val countdownRequested = countingDown
+    LaunchedEffect(countdownRequested) {
+        if (!countdownRequested) return@LaunchedEffect
         // bipe a cada segundo: de longe o número na tela não é legível
         val tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, COUNTDOWN_TONE_VOLUME) }.getOrNull()
         try {
