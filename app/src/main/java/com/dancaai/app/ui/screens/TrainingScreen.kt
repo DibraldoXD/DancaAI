@@ -475,6 +475,11 @@ fun TrainingScreen(
             // Tambem no caminho de cancelamento: um toque durante a contagem diz que
             // quem treina esta no controle, e nao que a sessao deva ficar sem medir.
             measuring = true
+            // Guardar as chamadas de onWeight durante a contagem nao basta: o
+            // StepCounter conta desde a criacao da View e reemite os totais, entao o
+            // primeiro frame depois daqui traria a caminhada ate o suporte dentro do
+            // placar de peso. A linha de base e o que a tira.
+            accumulator.startMeasuring()
         }
     }
     // sem metrônomo tocando não há grade; o último veredito deixa de valer
