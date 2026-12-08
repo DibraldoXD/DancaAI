@@ -72,7 +72,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dancaai.app.audio.BeatVibrator
 import com.dancaai.app.audio.Metronome
-import com.dancaai.app.CameraGuideResult
 import com.dancaai.app.MovementDirection
 import com.dancaai.app.PostureResult
 import com.dancaai.app.PostureValidator
