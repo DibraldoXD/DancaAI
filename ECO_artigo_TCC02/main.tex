@@ -22,6 +22,24 @@
 % Sem esta definição, cada legenda de figura gera três erros de compilação.
 \providecommand{\xfigwd}{0pt}
 
+% O documento é composto sem babel, então o TeX divide as palavras pelos
+% padrões do inglês, que ignoram os dígrafos lh, nh, ch, qu e gu e separam
+% encontros consonantais como bl e pl. A lista abaixo dá a divisão correta
+% das palavras longas do texto em que isso aparecia (req-uisitos,
+% prob-lema, bib-lioteca, escol-hida, detal-hados) e das de mesmo risco.
+% Só entram palavras sem acento: o pdfTeX recusa as demais em \hyphenation.
+\hyphenation{%
+  re-qui-si-to re-qui-si-tos pro-ble-ma pro-ble-mas
+  bi-blio-te-ca bi-blio-te-cas bi-blio-gra-fia
+  es-co-lhi-da es-co-lhi-das es-co-lhi-do es-co-lhi-dos es-co-lha es-co-lhas
+  de-ta-lha-da de-ta-lha-das de-ta-lha-do de-ta-lha-dos de-ta-lhe de-ta-lhes
+  de-sem-pe-nho de-sem-pe-nhos a-pa-re-lho a-pa-re-lhos tra-ba-lho tra-ba-lhos
+  ca-mi-nho ca-mi-nhos ga-nho ga-nhos con-se-lho con-se-lhos li-nha li-nhas
+  a-pli-ca-ti-vo a-pli-ca-ti-vos ar-qui-te-tu-ra ar-qui-te-tu-ras
+  ar-qui-vo ar-qui-vos se-guin-te se-guin-tes du-pli-ca-da ex-pli-car
+  en-qua-dra-men-to en-qua-dra-men-tos
+}
+
 % =============================================================================
 % PENDÊNCIAS EM ABERTO (atualizado em 08/12/2026)
 % Cada pendência tem um identificador. Para achar todos os pontos de uma delas,
@@ -938,7 +956,7 @@ desdobradas em colunas escalares, sem serialização em formato estruturado.
 \centering
 \caption{Colunas da tabela \texttt{sessions}}
 \label{tab:sessions}
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{p{3.5cm}p{1.2cm}p{3.4cm}}
 \hline
 \textbf{Coluna} & \textbf{Tipo} & \textbf{Conteúdo} \\
@@ -1029,8 +1047,8 @@ desconhecidos.
 \centering
 \caption{Preferências persistidas fora do banco}
 \label{tab:preferencias}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{2.8cm}p{1.6cm}p{3.7cm}}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{3.3cm}p{1.55cm}p{3.25cm}}
 \hline
 \textbf{Chave} & \textbf{Padrão} & \textbf{Uso} \\
 \hline
@@ -1192,8 +1210,8 @@ que o guia só se manifeste quando há algo a corrigir.
 \centering
 \caption{Elementos de feedback na tela de treino}
 \label{tab:feedback}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{1.7cm}p{1.9cm}p{4.6cm}}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{1.7cm}p{1.8cm}p{4.45cm}}
 \hline
 \textbf{Módulo} & \textbf{Elemento} & \textbf{Estados exibidos} \\
 \hline
@@ -1417,9 +1435,11 @@ a acurácia fora da amostra é
 isto é, cada janela é classificada por um modelo que não viu nenhuma gravação
 daquela pessoa. Por classe, a partir da matriz de confusão, foram calculados
 \begin{equation}
+    \begin{gathered}
     P_c = \frac{TP_c}{TP_c + FP_c}, \quad
-    R_c = \frac{TP_c}{TP_c + FN_c}, \quad
+    R_c = \frac{TP_c}{TP_c + FN_c}, \\
     F1_c = \frac{2 P_c R_c}{P_c + R_c},
+    \end{gathered}
     \label{eq:metricas}
 \end{equation}
 e o F1 macro é a média simples dos $F1_c$, que dá o mesmo peso a todas as
@@ -2825,8 +2845,8 @@ A Tabela~\ref{tab:objetivos} resume a situação dos objetivos específicos.
 \centering
 \caption{Objetivos específicos e situação na entrega}
 \label{tab:objetivos}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{p{3.4cm}p{1.6cm}p{3.2cm}}
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{p{3.4cm}p{1.5cm}p{3.1cm}}
 \hline
 \textbf{Objetivo} & \textbf{Situação} & \textbf{Observação} \\
 \hline
