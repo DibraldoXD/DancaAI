@@ -22,6 +22,13 @@
 % Sem esta definição, cada legenda de figura gera três erros de compilação.
 \providecommand{\xfigwd}{0pt}
 
+% A classe rotula as legendas em inglês (TABLE, FIGURE), enquanto o corpo
+% do texto chama "a Tabela 5" e "a Figura 7". Os dois nomes abaixo alinham
+% legenda e chamada; o resumo e as palavras-chave a classe já traz em
+% português.
+\renewcommand{\tablename}{TABELA}
+\renewcommand{\figurename}{FIGURA}
+
 % O documento é composto sem babel, então o TeX divide as palavras pelos
 % padrões do inglês, que ignoram os dígrafos lh, nh, ch, qu e gu e separam
 % encontros consonantais como bl e pl. A lista abaixo dá a divisão correta
