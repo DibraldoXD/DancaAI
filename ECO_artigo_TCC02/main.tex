@@ -72,16 +72,16 @@
 %   são copiados para app/src/main/assets/ por quem compila.
 %
 % --- Responsáveis: os dois autores ---------------------------------------------
-% PENDENTE-AUTORES-01  Capturas de tela medei1.png, medei2.png e medei3.png
-%   (Treino, Nova sessão e Resultado), da versão atual do app. 3 pontos.
+% PENDENTE-AUTORES-01  Captura da tela de treino (medei1.png). 1 ponto. As de
+%   Nova sessão e Resultado foram capturadas do Galaxy S20 FE em 08/12 e já
+%   estão na figura; a de treino depende de alguém dançando na frente da
+%   câmera, para que o esqueleto apareça sobre a imagem.
 % RESOLVIDA-AUTORES-02  Data da defesa: 14/12/2026, como preenchida no Overleaf
 %   em 08/12. Lá estava escrita "14{\slash}012{\slash}2026", com um zero a mais
 %   no mês, que sairia como 14/012/2026 no PDF; aqui está 14{\slash}12.
-% PENDENTE-AUTORES-03  Foto do primeiro autor. 1 ponto. A do João já está no
-%   lugar (foto_joao.jpg, subida por ele em 07/12). A do Felipe existe desde
-%   08/12 e só precisa ser subida ao Overleaf como a1.png, recortada em
-%   proporção 4:5 (a original é quase quadrada e sobraria borda na caixa
-%   1 x 1,25 in).
+% RESOLVIDA-AUTORES-03  Fotos das biografias: foto_joao.jpg, subida pelo João em
+%   07/12, e a do Felipe, recortada em proporção 4:5 e subida como a1.png em
+%   08/12, no lugar da imagem do template.
 % =============================================================================
 
 \begin{document}
@@ -1227,40 +1227,44 @@ imagem da câmera com os três critérios do guia
 (Seção~\ref{sub:captura}) e permite conferir a posição antes de iniciar a
 sessão. O modo é fixado antes de começar porque trocá-lo
 durante a dança zeraria o placar da sessão. O resultado
-(Fig.~\ref{fig:capturas}(c)) apresenta um resumo da sessão, o índice total, uma
-grade com as medições e o índice de cada módulo, a diferença em relação à sessão anterior em pontos
-percentuais, até três pontos a melhorar, derivados dos desvios efetivamente
-contados, os acertos e erros do Desafio, que também aparecem no histórico, e um
-aviso próprio quando nenhuma pose foi reconhecida. A tela inicial mostra o
+(Fig.~\ref{fig:capturas}(c)) traz o cartão da sessão, com estilo, duração e
+data, uma grade com a medição de cada módulo e a variação em pontos percentuais
+em relação à sessão anterior, até três pontos a melhorar, derivados dos desvios efetivamente
+contados, e um aviso próprio quando nenhuma pose foi reconhecida. Os cartões
+exibem a medição bruta de cada módulo --- a proporção de tempo em postura
+conforme, as trocas de peso válidas, os pousos no tempo com o desvio médio em
+milissegundos e os passos acertados no Desafio ---, e não uma nota de 0 a 100: o
+rodapé da tela informa que o peso de cada módulo depende da calibração com
+praticantes, e por isso a sessão não recebe uma pontuação única. O índice médio
+que a tela inicial e o histórico exibem é derivado dessas mesmas medições na
+leitura. A tela inicial mostra o
 último treino e a sequência de dias de prática, e o perfil reúne os dados do
 praticante, o interruptor do modo coleta, o indicador de privacidade e a
 exclusão do histórico.
 
 \begin{figure*}[t]
 \centering
-% >>> PENDENTE-AUTORES-01: capturas de tela (3 pontos nesta figura).
-% Para trocar os marcadores pelas capturas: subir medei1.png, medei2.png e
-% medei3.png no projeto, apagar a linha \fbox{...} de cada coluna e
-% descomentar a linha \includegraphics correspondente.
+% >>> PENDENTE-AUTORES-01: falta a captura (a), da tela de treino. 1 ponto.
+% medei2.png e medei3.png foram subidas em 08/12 e já estão nas colunas (b) e
+% (c), recortadas sem as barras do Android. A (a) precisa de alguém dançando na
+% frente da câmera, para que o esqueleto apareça: capturar com o treino em
+% andamento, subir como medei1.png, apagar a linha \fbox{...} desta primeira
+% coluna e pôr no lugar \includegraphics[width=\linewidth]{medei1.png}.
+% A caixa vermelha tem a altura das outras duas capturas, para alinhar a fila.
 \begin{minipage}[t]{0.31\textwidth}
 \centering
-\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
+\fbox{\parbox[c][11.4cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
 de treino, com o esqueleto e o painel}}}
-%\includegraphics[width=\linewidth]{medei1.png}
 \\[2pt]{\footnotesize (a) Treino}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.31\textwidth}
 \centering
-\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
-de nova sessão}}}
-%\includegraphics[width=\linewidth]{medei2.png}
+\includegraphics[width=\linewidth]{medei2.png}
 \\[2pt]{\footnotesize (b) Nova sessão}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.31\textwidth}
 \centering
-\fbox{\parbox[c][7.5cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
-de resultado}}}
-%\includegraphics[width=\linewidth]{medei3.png}
+\includegraphics[width=\linewidth]{medei3.png}
 \\[2pt]{\footnotesize (c) Resultado}
 \end{minipage}
 \caption{Telas do Dança~AI: (a) treino em andamento, com o esqueleto estimado
@@ -3081,10 +3085,9 @@ Engineering}. Berlin, Germany: Springer, 2012, doi: 10.1007/978-3-642-29044-2.
 
 \end{thebibliography}
 
-% >>> PENDENTE-AUTORES-03: trocar a1.png pela foto do Felipe.
-% Biografias: a foto do João (foto_joao.jpg) já está no lugar; a1.png é a do
-% template, usada como marcador. Substituir pela foto do Felipe, recortada na
-% proporção 4:5 (1 in x 1,25 in).
+% Biografias: as duas fotos estão no projeto do Overleaf --- foto_joao.jpg e
+% a1.png, esta recortada em 4:5 para a caixa de 1 in x 1,25 in. Os arquivos de
+% imagem não são versionados neste repositório.
 \begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a1.png}}]{Felipe Santana Medeiros}
 nasceu em São Paulo, SP, Brasil, em 2003. É técnico em
 informática pela ETEC e estudante de Engenharia de Computação na Universidade
