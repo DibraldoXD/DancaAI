@@ -1815,7 +1815,7 @@ D & janela de um ciclo estimado do sinal & 0,936 \\
 
 A Tabela~\ref{tab:lopo} apresenta os modelos sobre a estratégia C com janela de
 4,5~s. A rede embarcada atingiu 0,927 por janela e 0,977 por gravação (42 de 43),
-contra 0,208 da escolha da classe majoritária e 0,776 de um teste exploratório
+contra 0,214 da escolha da classe majoritária e 0,776 de um teste exploratório
 anterior ao módulo, e superou a meta de 0,85 do plano de trabalho. A \textit{random forest},
 que não foi convertida para o formato embarcado, chegou a 0,946 por
 janela. As acurácias por dobra da rede variaram de 0,871 a 0,980. Uma execução
@@ -1857,7 +1857,7 @@ P7 & 115 & 0,878 & 0,852 \\
 \hline
 \textbf{Modelo} & \textbf{Por janela} & \textbf{Por gravação} \\
 \hline
-Classe majoritária & 0,208 & --- \\
+Classe majoritária & 0,214 & --- \\
 Teste exploratório anterior & 0,776 & --- \\
 Rede linear & 0,891 & 0,884 \\
 Rede com 24 neurônios & 0,895 & 0,860 \\
@@ -2225,8 +2225,9 @@ atingiu precisão de 0,383 e revocação de 0,790: três de cada cinco avisos s�
 falsos, mas quatro de cada cinco ocorrências do desvio são apontadas, onde antes
 não havia aviso algum. A fração de postura incorreta liberada caiu de 0,578
 para 0,158, e o F1 macro passou de 0,392 para 0,564. No limiar de 0,5, usado
-como ponto de partida, o modelo seria praticamente mudo, porque suas
-probabilidades não passam de cerca de 0,45. O resultado não é comparado a uma
+como ponto de partida, o modelo seria praticamente mudo: apontaria duas das 896
+capturas, uma delas de fato encurvada, o que dá revocação de 0,004, e nenhuma
+acima de 0,55. O resultado não é comparado a uma
 regra funcional, mas ao silêncio que o aplicativo mantinha sobre esse desvio
 desde a retirada da regra.
 O classificador foi conferido em aparelho. O histórico do aplicativo no Galaxy
@@ -2317,7 +2318,7 @@ move no primeiro e no terceiro tempos; no segundo, o peso troca no lugar, e esse
 tempo fica sem veredito rítmico.
 Nas sessões gravadas durante o teste com usuários, o julgamento por pisadas
 classificou 59 de 281 pousos no tempo, ou 21\%, com 99 adiantados e 123
-atrasados e desvio médio por sessão entre 83~ms e 181~ms. A proporção é menor
+atrasados e desvio médio por sessão entre 80~ms e 196~ms. A proporção é menor
 que os 7 de 19 pousos da gravação analisada acima, e o desequilíbrio entre
 adiantados e atrasados se mantém. Como a tolerância de 15\% do intervalo entre
 batidas nunca foi calibrada com praticantes, esses números não separam o erro
@@ -2329,7 +2330,10 @@ acusando atraso onde a sensação era de estar no tempo
 \subsection{Desempenho Computacional}
 \label{sub:res_desempenho}
 
-A Tabela~\ref{tab:desempenho} resume as 17 sessões registradas. A mediana da taxa
+A Tabela~\ref{tab:desempenho} resume as 17 sessões registradas entre 10 e 16
+de novembro de 2026; as quatro posteriores, gravadas durante os ajustes de
+dezembro, ficaram fora para que a comparação entre os aparelhos permaneça a de
+um mesmo bloco de medição. A mediana da taxa
 de quadros por sessão foi de 23,9 quadros por segundo, e 15 sessões ficaram
 acima de 20; as duas abaixo operaram perto de 15 quadros por segundo. A latência
 mediana por sessão ficou entre 34~ms e 80~ms, sempre abaixo do orçamento de
@@ -2395,7 +2399,7 @@ mínimo de 20 quadros por segundo.}
 
 \begin{table}[t]
 \centering
-\caption{Desempenho da estimativa de pose em 17 sessões}
+\caption{Desempenho da estimativa de pose em 17 sessões (10 a 16/11/2026)}
 \label{tab:desempenho}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
