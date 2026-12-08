@@ -72,10 +72,14 @@
 %   são copiados para app/src/main/assets/ por quem compila.
 %
 % --- Responsáveis: os dois autores ---------------------------------------------
-% PENDENTE-AUTORES-01  Captura da tela de treino (medei1.png). 1 ponto. As de
-%   Nova sessão e Resultado foram capturadas do Galaxy S20 FE em 08/12 e já
-%   estão na figura; a de treino depende de alguém dançando na frente da
-%   câmera, para que o esqueleto apareça sobre a imagem.
+% RESOLVIDA-AUTORES-01  As três imagens da figura entraram em 08/12. Nova sessão
+%   e Resultado são capturas diretas do Galaxy S20 FE. A tela de treino é uma
+%   ilustração declarada na legenda: a sessão foi real, com o aparelho filmando
+%   uma fotografia do praticante em um monitor, e a camada da câmera foi
+%   substituída pela fotografia original, porque o moiré da tela filmada
+%   obscurecia o quadro. Decisão de 08/12, do primeiro autor. Uma captura com
+%   alguém dançando, se houver antes da defesa, substitui a (a) e dispensa a
+%   ressalva.
 % RESOLVIDA-AUTORES-02  Data da defesa: 14/12/2026, como preenchida no Overleaf
 %   em 08/12. Lá estava escrita "14{\slash}012{\slash}2026", com um zero a mais
 %   no mês, que sairia como 14/012/2026 no PDF; aqui está 14{\slash}12.
@@ -1244,32 +1248,37 @@ exclusão do histórico.
 
 \begin{figure*}[t]
 \centering
-% >>> PENDENTE-AUTORES-01: falta a captura (a), da tela de treino. 1 ponto.
-% medei2.png e medei3.png foram subidas em 08/12 e já estão nas colunas (b) e
-% (c), recortadas sem as barras do Android. A (a) precisa de alguém dançando na
-% frente da câmera, para que o esqueleto apareça: capturar com o treino em
-% andamento, subir como medei1.png, apagar a linha \fbox{...} desta primeira
-% coluna e pôr no lugar \includegraphics[width=\linewidth]{medei1.png}.
-% A caixa vermelha tem a altura das outras duas capturas, para alinhar a fila.
+% As três imagens são medidas pela altura (9,4~cm) e não pela largura, porque a
+% (a) tem proporção diferente das outras duas; assim a fila fica alinhada.
+% (b) e (c) são capturas diretas do Galaxy S20 FE, de 08/12, recortadas sem as
+% barras do Android. A (a) é uma ilustração, e a legenda diz isso: a sessão foi
+% real, com o celular filmando uma fotografia do praticante exibida em um
+% monitor, e a camada da câmera foi depois substituída pela fotografia original,
+% porque o moiré da tela filmada deixava o quadro ilegível. Se houver uma
+% captura com alguém dançando antes da defesa, ela entra no lugar da (a) e a
+% ressalva da legenda sai junto.
 \begin{minipage}[t]{0.31\textwidth}
 \centering
-\fbox{\parbox[c][11.4cm][c]{0.9\linewidth}{\centering\pendente{AUTORES-01: captura da tela
-de treino, com o esqueleto e o painel}}}
+\includegraphics[width=\linewidth,height=9.4cm,keepaspectratio]{medei1.png}
 \\[2pt]{\footnotesize (a) Treino}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.31\textwidth}
 \centering
-\includegraphics[width=\linewidth]{medei2.png}
+\includegraphics[width=\linewidth,height=9.4cm,keepaspectratio]{medei2.png}
 \\[2pt]{\footnotesize (b) Nova sessão}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.31\textwidth}
 \centering
-\includegraphics[width=\linewidth]{medei3.png}
+\includegraphics[width=\linewidth,height=9.4cm,keepaspectratio]{medei3.png}
 \\[2pt]{\footnotesize (c) Resultado}
 \end{minipage}
 \caption{Telas do Dança~AI: (a) treino em andamento, com o esqueleto estimado
 sobreposto à imagem e o painel de feedback; (b) configuração da sessão; (c)
-resultado, com as medições de cada módulo.}
+resultado, com as medições de cada módulo. Em (a), os elementos de interface são
+os de uma sessão real, conduzida com o celular filmando uma fotografia do
+praticante exibida em um monitor; a camada da câmera foi substituída pela
+fotografia original para legibilidade, porque o padrão de \textit{moiré} da tela
+filmada obscurecia o quadro. (b) e (c) são capturas diretas do aparelho.}
 \label{fig:capturas}
 \end{figure*}
 
