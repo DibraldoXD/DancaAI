@@ -47,13 +47,18 @@
 %   foi feito.
 % PENDENTE-FELIPE-03  (opcional) Número de passos executados no teste do modo
 %   Desafio no aparelho, para qualificar os 100% de acerto. 1 ponto.
-% PENDENTE-FELIPE-04  Conjunto de passos: 44 ou 50 gravações? O texto diz 44 (43
-%   após o descarte de uma); a janela do guia de enquadramento (CameraGuide.kt)
-%   foi tirada de 50 gravações. Se as 6 a mais forem coletas posteriores a
-%   04/11, acrescentar a ressalva. 2 pontos.
-% PENDENTE-FELIPE-05  Quantas capturas entraram na execução final de
-%   modelo_postura/treinar_multilabel.py? O script lê a planilha inteira, e o
-%   texto descreve o conjunto até 04/11 (815 capturas). 1 ponto.
+% RESOLVIDA-FELIPE-04  Os dois números estão certos e falam de conjuntos
+%   diferentes. As 44 (43 válidas, 5.444 amostras, 7,4-20,4 s) são a coleta de
+%   04/11 com sete participantes; a aritmética fecha exatamente ao excluir do
+%   arquivo as seis gravações de horario_7 e a de p01 (20,9 s, com o campo de
+%   participante criado depois de 04/11). O guia usou o arquivo inteiro, 50.
+%   Ressalva acrescentada em sub:coleta; os 2 pontos estão fechados.
+% RESOLVIDA-FELIPE-05  O treino final (modelo_postura/treino6.log, snapshot
+%   dataset_postura_20261201_0129.csv, SHA-256 370f39dd88ba) leu 896 capturas em
+%   dez grupos. Preenchido no texto. FICA UMA DECISÃO: 896 excede as 815 da
+%   Tabela 2, porque 81 capturas posteriores a 04/11 já estavam na planilha.
+%   Manter a ressalva ou refazer o treino sobre o recorte de 815 - ver
+%   "DECISÃO-FELIPE-05" no corpo do texto.
 % PENDENTE-FELIPE-06  Agradecimentos: nomear os participantes das coletas ou
 %   manter a menção genérica. 1 ponto.
 % PENDENTE-FELIPE-07  Biografia do Felipe, no mesmo formato da do João (local e
@@ -584,8 +589,6 @@ que exige o ponto médio de ombros e quadris entre 30\% e 70\% da largura. A
 métrica de distância usa ombros e tornozelos, e não nariz e pés, porque esses
 são os pontos que o estimador localiza com mais estabilidade, e a janela foi
 tirada das próprias gravações do conjunto de passos, em vez de arbitrada: o
-% >>> PENDENTE-FELIPE-04 (1/2): estas são as 50 gravações usadas em CameraGuide.kt;
-% conferir a coerência com o total de gravações citado em sub:coleta.
 intervalo de 0,20 a 0,38, próximo dos decis observados, é tratado como ideal, e
 valores fora de 0,18 a 0,42 pedem que o praticante se aproxime ou se afaste.
 Como o limiar ótimo da diferença de profundidade varia com a distância
@@ -852,11 +855,16 @@ distribuição da Tabela~\ref{tab:dataset_postura}; o desenho da coleta induziu 
 desvio por vez, e as classes ficaram equilibradas. As capturas de 04/11 já
 registram o ângulo da câmera, todas de frente, e as anteriores não têm esse
 campo.
-% >>> PENDENTE-FELIPE-04 (2/2): confirmar 44 ou 50 gravações de passos.
 O conjunto de passos reuniu 44 gravações de sete participantes, coletadas
-em uma única data e descritas na Seção~\ref{sub:passos}. \pendente{FELIPE-04:
-confirmar 44 ou 50 gravações; o guia de enquadramento usou 50} Coletas posteriores a
-04/11 não entraram nas análises aqui relatadas.
+em uma única data e descritas na Seção~
+ef{sub:passos}. Coletas posteriores a
+04/11 não entraram nas análises aqui relatadas, embora estejam no mesmo
+arquivo de gravações, que hoje soma 50: as 43 válidas de 04/11, seis de um
+oitavo participante e uma identificada pelo campo de participante criado
+depois dessa data. A janela de distâncias do guia de enquadramento
+(Seção~
+ef{sub:captura}) foi tirada do arquivo completo, e é a única medida
+deste trabalho que usa as 50.
 
 \begin{table}[t]
 \centering
@@ -1422,9 +1430,17 @@ participante, identificado pelo campo do rótulo ou, nas coletas anteriores a
 ele, por intervalos superiores a 5~min entre capturas, com cortes manuais onde
 duas pessoas foram gravadas em sequência. A contribuição de cada coordenada foi
 estimada por importância por permutação~\cite{breiman2001random}.
-% >>> PENDENTE-FELIPE-05: número de capturas na execução final do treino de postura.
-\pendente{FELIPE-05: informar quantas capturas entraram no treino final do
-classificador de postura}
+% >>> DECISÃO-FELIPE-05: número preenchido a partir do log da execução final
+% (modelo_postura/treino6.log, snapshot dataset_postura_20261201_0129.csv,
+% SHA-256 370f39dd88ba): 896 capturas, dez grupos de validação cruzada. Isso
+% excede as 815 da Tabela~
+ef{tab:dataset_postura}, porque o script lê a
+% planilha inteira e 81 capturas posteriores a 04/11 já estavam nela. Decidir:
+% manter a ressalva abaixo ou refazer o treino sobre o recorte de 815.
+O treino final leu 896 capturas, distribuídas em dez grupos de validação
+cruzada: as da Tabela~
+ef{tab:dataset_postura} somadas a 81 posteriores a
+04/11, já que o 	extit{script} lê a planilha de capturas por inteiro.
 
 A comparação por desvio definiu uma arquitetura híbrida, em que cada desvio é
 decidido pela ferramenta que se sai melhor nele. Ombro caído e inclinação
