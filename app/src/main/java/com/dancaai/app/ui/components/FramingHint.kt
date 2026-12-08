@@ -48,6 +48,48 @@ internal fun framingHint(result: CameraGuideResult?): String? {
 }
 
 /**
+ * Histerese da dica, para a pílula não piscar sobre a câmera.
+ *
+ * [framingHint] é função pura do quadro corrente, e o guia reavalia a cada quadro.
+ * A janela de distâncias foi ajustada sobre as médias por gravação, mas é aplicada
+ * quadro a quadro: 5,5% dos quadros das 50 gravações caem fora da banda, e na pior
+ * delas a dica trocaria 24 vezes em 10,6 s. Como a pílula ocupa um lugar no HUD, o
+ * painel inteiro pularia junto, na tela que a banca mais vê.
+ *
+ * Uma mudança exige [framesToChange] quadros seguidos pedindo a mesma coisa, e uma
+ * dica já mostrada fica no mínimo [framesToHold] quadros. Os padrões valem para os
+ * ~30 fps do pipeline: cerca de 0,3 s para aparecer e 1 s de permanência.
+ */
+class FramingHintSmoother(
+    private val framesToChange: Int = 10,
+    private val framesToHold: Int = 30,
+) {
+    private var shown: String? = null
+    private var candidate: String? = null
+    private var candidateFrames = 0
+    // Começa saturado: a primeira dica da sessão não espera a permanência de uma
+    // anterior que não existiu.
+    private var framesSinceChange = Int.MAX_VALUE
+
+    /** Recebe a dica crua do quadro e devolve a que a tela deve mostrar. */
+    fun accept(hint: String?): String? {
+        if (framesSinceChange < Int.MAX_VALUE) framesSinceChange++
+        if (hint == shown) {
+            candidate = shown
+            candidateFrames = 0
+            return shown
+        }
+        if (hint == candidate) candidateFrames++ else { candidate = hint; candidateFrames = 1 }
+        if (candidateFrames >= framesToChange && framesSinceChange >= framesToHold) {
+            shown = hint
+            framesSinceChange = 0
+            candidateFrames = 0
+        }
+        return shown
+    }
+}
+
+/**
  * A dica sobre a câmera, no mesmo formato de pílula dos outros módulos do HUD.
  * Não desenha nada com [hint] nulo, e nunca bloqueia a tela.
  */
