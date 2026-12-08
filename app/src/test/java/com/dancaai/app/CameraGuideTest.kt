@@ -50,11 +50,18 @@ class CameraGuideTest {
         assertFalse(r.isIdeal)
     }
 
+    // A dica fala com quem dança, nunca com a câmera: no treino a pessoa está a
+    // metros do celular e não pode movê-lo. E sem lado, porque o preview é
+    // espelhado na câmera frontal e o guia lê o x cru — um lado errado é pior que
+    // nenhum.
     @Test
-    fun `corpo fora de centro pede mover a camera`() {
-        val r = CameraGuide.evaluate(body(shoulderY = 0.30f, ankleY = 0.56f, midX = 0.15f))
-        assertEquals("Mova a câmera para a esquerda", r.centerMessage)
-        assertFalse(r.isIdeal)
+    fun `corpo fora de centro pede que a pessoa se centralize`() {
+        val esquerda = CameraGuide.evaluate(body(shoulderY = 0.30f, ankleY = 0.56f, midX = 0.15f))
+        assertEquals("Centralize-se no quadro", esquerda.centerMessage)
+        assertFalse(esquerda.isIdeal)
+        val direita = CameraGuide.evaluate(body(shoulderY = 0.30f, ankleY = 0.56f, midX = 0.85f))
+        assertEquals("Centralize-se no quadro", direita.centerMessage)
+        assertFalse(direita.isIdeal)
     }
 
     // Visibilidade ausente reprova por corpo incompleto, sem excecao.

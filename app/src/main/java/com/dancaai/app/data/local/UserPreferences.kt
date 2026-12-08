@@ -18,7 +18,15 @@ data class UserSettings(
     val name: String = "",
     val levelId: String = DEFAULT_LEVEL_ID,
     val onboardingDone: Boolean = false,
-    val vibrationEnabled: Boolean = true,
+    /**
+     * Pulso no beat do metrônomo.
+     *
+     * Padrão desligado, e o padrão importa desde que o interruptor passou a ter
+     * efeito: o uso previsto é o celular num suporte a alguns metros, onde ninguém
+     * sente o pulso e o aparelho só vibra contra o apoio durante a sessão inteira.
+     * Serve a quem treina perto do aparelho, e essa pessoa liga.
+     */
+    val vibrationEnabled: Boolean = false,
     /**
      * Se o aparato de coleta de dataset aparece na tela de Treino.
      *
@@ -52,7 +60,7 @@ class UserPreferences(context: Context) {
             name = prefs[KEY_NAME].orEmpty(),
             levelId = prefs[KEY_LEVEL] ?: UserSettings.DEFAULT_LEVEL_ID,
             onboardingDone = prefs[KEY_ONBOARDING_DONE] ?: false,
-            vibrationEnabled = prefs[KEY_VIBRATION] ?: true,
+            vibrationEnabled = prefs[KEY_VIBRATION] ?: false,
             collectModeEnabled = prefs[KEY_COLLECT_MODE] ?: false,
             collectParticipant = prefs[KEY_COLLECT_PARTICIPANT] ?: 0,
         )

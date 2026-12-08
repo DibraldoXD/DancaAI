@@ -19,6 +19,8 @@ object CameraGuide {
     private const val MIN_VISIBILITY   = 0.6f   // visibilidade mínima por landmark
     private const val CENTER_MIN       = 0.30f  // centro horizontal mínimo
     private const val CENTER_MAX       = 0.70f  // centro horizontal máximo
+
+    private const val CENTER_HINT = "Centralize-se no quadro"
     private const val IDEAL_THRESHOLD  = 0.85f  // score mínimo para considerar ideal
 
     // Janela de distância, medida como span vertical ombro→tornozelo em fração da
@@ -103,17 +105,21 @@ object CameraGuide {
         val bodyMidX = (leftShoulder.x() + rightShoulder.x() +
                 leftHip.x()      + rightHip.x()) / 4f
 
+        // Sem lado, e dirigida a quem dança: no treino a pessoa está a metros do
+        // celular e não pode movê-lo, e o preview é espelhado na câmera frontal
+        // enquanto este cálculo lê o x cru — dizer "direita" acertaria metade das
+        // vezes. As mensagens de distância já falavam com a pessoa.
         val centerScore: Float
         val centerMessage: String
 
         when {
             bodyMidX < CENTER_MIN -> {
                 centerScore   = bodyMidX / CENTER_MIN
-                centerMessage = "Mova a câmera para a esquerda"
+                centerMessage = CENTER_HINT
             }
             bodyMidX > CENTER_MAX -> {
                 centerScore   = 1f - (bodyMidX - CENTER_MAX) / (1f - CENTER_MAX)
-                centerMessage = "Mova a câmera para a direita"
+                centerMessage = CENTER_HINT
             }
             bodyMidX < CENTER_MIN + 0.05f -> {
                 centerScore   = 0.85f

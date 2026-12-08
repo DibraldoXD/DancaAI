@@ -47,7 +47,7 @@ class TrainingViewModel(application: Application) : AndroidViewModel(application
      */
     val vibrationEnabled: StateFlow<Boolean> = repository.settings
         .map { it.vibrationEnabled }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Próxima pessoa da fila — o caminho normal entre participantes. */
     fun nextParticipant() {

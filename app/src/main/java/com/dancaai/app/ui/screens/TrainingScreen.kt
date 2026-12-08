@@ -72,7 +72,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dancaai.app.audio.BeatVibrator
 import com.dancaai.app.audio.Metronome
-import com.dancaai.app.CameraGuideResult
 import com.dancaai.app.MovementDirection
 import com.dancaai.app.PostureResult
 import com.dancaai.app.PostureValidator
@@ -98,6 +97,7 @@ import com.dancaai.app.ui.components.CaptureLabelPicker
 import com.dancaai.app.ui.components.CaptureLabelPill
 import com.dancaai.app.ui.components.DcaFilledButton
 import com.dancaai.app.ui.components.DcaOutlinedButton
+import com.dancaai.app.ui.components.FramingHintSmoother
 import com.dancaai.app.ui.components.FramingPill
 import com.dancaai.app.ui.components.MetronomeControl
 import com.dancaai.app.ui.components.framingHint
@@ -301,8 +301,11 @@ fun TrainingScreen(
         mutableStateOf(WeightInfo(WeightLeg.NEUTRAL, MovementDirection.NEUTRAL, false, 0, 0))
     }
     var lastJudgement by remember { mutableStateOf<RhythmJudgement?>(null) }
-    // Enquadramento corrente; nulo quando ninguém está no quadro (ver framingHint).
-    var cameraGuide by remember { mutableStateOf<CameraGuideResult?>(null) }
+    // Dica de enquadramento já suavizada, pronta para a tela. A suavização é por
+    // quadro, e não por composição, então ela é alimentada nos callbacks da câmera
+    // (um por quadro) em vez de calculada aqui — ver FramingHintSmoother.
+    var framingHintText by remember { mutableStateOf<String?>(null) }
+    val framingSmoother = remember { FramingHintSmoother() }
     // Os callbacks da câmera e do metrônomo são atribuídos uma única vez, na
     // criação da View; sem isto capturariam os valores iniciais e seguiriam
     // acumulando durante a pausa ou usando o compasso antigo.
@@ -475,6 +478,11 @@ fun TrainingScreen(
             // Tambem no caminho de cancelamento: um toque durante a contagem diz que
             // quem treina esta no controle, e nao que a sessao deva ficar sem medir.
             measuring = true
+            // Guardar as chamadas de onWeight durante a contagem nao basta: o
+            // StepCounter conta desde a criacao da View e reemite os totais, entao o
+            // primeiro frame depois daqui traria a caminhada ate o suporte dentro do
+            // placar de peso. A linha de base e o que a tira.
+            accumulator.startMeasuring()
         }
     }
     // sem metrônomo tocando não há grade; o último veredito deixa de valer
@@ -566,13 +574,19 @@ fun TrainingScreen(
                                 accumulator.onPosture(result)
                             }
                         }
-                        it.onCameraGuide = { result -> cameraGuide = result }
+                        it.onCameraGuide = { result ->
+                            framingHintText = framingSmoother.accept(framingHint(result))
+                        }
                         it.onPersonDetected = { present ->
                             // Sem ninguém no quadro o último veredito de
-                            // enquadramento deixa de valer: zerar aqui é o que faz a
-                            // dica virar "posicione-se" em vez de repetir o
-                            // "afaste-se" de quando havia alguém.
-                            if (!present) cameraGuide = null
+                            // enquadramento deixa de valer: é isto que faz a dica
+                            // virar "posicione-se" em vez de repetir o "afaste-se"
+                            // de quando havia alguém. Com alguém no quadro quem
+                            // alimenta o suavizador é o onCameraGuide, logo abaixo,
+                            // para que cada quadro conte uma vez só.
+                            if (!present) {
+                                framingHintText = framingSmoother.accept(framingHint(null))
+                            }
                         }
                         it.onWeightInfo = { info ->
                             weightInfo = info
@@ -687,7 +701,7 @@ fun TrainingScreen(
             // Enquadramento vem primeiro: com o corpo fora do quadro, nenhum dos
             // outros módulos está medindo o que diz medir. Some sozinho quando o
             // enquadramento fica ideal — ver framingHint.
-            if (hasPermission) FramingPill(hint = framingHint(cameraGuide))
+            if (hasPermission) FramingPill(hint = framingHintText)
             // Ordem deliberada: numa sessao de Desafio o que a pessoa precisa ler
             // primeiro, de relance, e o que fazer agora.
             if (hasPermission) {

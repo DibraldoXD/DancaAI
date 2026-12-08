@@ -160,6 +160,55 @@ class SessionAccumulatorTest {
     private fun bad(vararg issues: PostureIssue) =
         PostureResult.Bad(issues.toList(), PostureStatus.WARNING)
 
+    // ── Linha de base do peso: a caminhada ate o suporte fica fora ──
+    // O StepCounter conta desde a criacao da View, sem portao, e reemite os totais
+    // acumulados a cada frame. Guardar a chamada a onWeight durante a contagem
+    // regressiva nao basta: o primeiro frame depois dela traz a caminhada dentro
+    // do total. Daqui sai a diferenca contra a linha de base.
+
+    @Test
+    fun `peso contado a partir da linha de base ignora a caminhada`() {
+        val acc = SessionAccumulator()
+        acc.startMeasuring()
+        acc.onWeight(weight(correct = 4, error = 1))   // caminhada ate o suporte
+        acc.onWeight(weight(correct = 24, error = 7))  // 20 e 6 na sessao
+        val m = acc.snapshot()
+        assertEquals(20, m.correctTransitions)
+        assertEquals(6, m.errorTransitions)
+    }
+
+    @Test
+    fun `sem startMeasuring o peso segue sendo o total do contador`() {
+        val acc = SessionAccumulator()
+        acc.onWeight(weight(correct = 20, error = 6))
+        val m = acc.snapshot()
+        assertEquals(20, m.correctTransitions)
+        assertEquals(6, m.errorTransitions)
+    }
+
+    @Test
+    fun `linha de base nao deixa o peso negativo se o contador zerar`() {
+        val acc = SessionAccumulator()
+        acc.startMeasuring()
+        acc.onWeight(weight(correct = 4, error = 1))
+        acc.onWeight(weight(correct = 0, error = 0))   // StepCounter.release() no meio
+        val m = acc.snapshot()
+        assertEquals(0, m.correctTransitions)
+        assertEquals(0, m.errorTransitions)
+    }
+
+    @Test
+    fun `reset descarta a linha de base`() {
+        val acc = SessionAccumulator()
+        acc.startMeasuring()
+        acc.onWeight(weight(correct = 4, error = 1))
+        acc.reset()
+        acc.onWeight(weight(correct = 9, error = 2))
+        val m = acc.snapshot()
+        assertEquals(9, m.correctTransitions)
+        assertEquals(2, m.errorTransitions)
+    }
+
     private fun weight(correct: Int, error: Int) = WeightInfo(
         leg = WeightLeg.LEFT,
         direction = MovementDirection.NEUTRAL,
