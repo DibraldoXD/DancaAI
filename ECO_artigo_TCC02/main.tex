@@ -23,7 +23,7 @@
 \providecommand{\xfigwd}{0pt}
 
 % =============================================================================
-% PENDÊNCIAS EM ABERTO (atualizado em 07/12/2026)
+% PENDÊNCIAS EM ABERTO (atualizado em 08/12/2026)
 % Cada pendência tem um identificador. Para achar todos os pontos de uma delas,
 % buscar o identificador no arquivo (Ctrl+F), por exemplo "PENDENTE-FELIPE-01".
 % Todo ponto do texto ligado a uma pendência tem, na linha de cima, um
@@ -33,20 +33,23 @@
 % final (ou ajustar a frase indicada) e apagar o comentário "% >>> PENDENTE-...".
 %
 % --- Responsável: Felipe ------------------------------------------------------
-% PENDENTE-FELIPE-01  Teste com usuários (SUS e entrevista). 7 pontos.
-%   Se o teste for feito: preencher com os números da aba Resumo_Artigo da
-%   planilha de respostas (kit em teste_usuarios/). Se não for feito: descrever
-%   o teste como protocolo planejado e remover a subseção "Usabilidade".
-% PENDENTE-FELIPE-02  Teste do classificador de postura no aparelho, com o
-%   postura.tflite instalado. 4 pontos, todos só com comentário.
-%   Procedimento: duas sessões de 1 min, de frente, com o guia de enquadramento
-%   satisfeito: (a) postura correta dançando base 1; (b) ombros à frente de
-%   propósito o tempo todo. Anotar o celular e registrar a tela de Resultado de
-%   cada sessão (% de postura correta e contagem de "ombros à frente"). Com o
-%   resultado, reescrever as frases marcadas, que hoje dizem que o teste não
-%   foi feito.
-% PENDENTE-FELIPE-03  (opcional) Número de passos executados no teste do modo
-%   Desafio no aparelho, para qualificar os 100% de acerto. 1 ponto.
+% RESOLVIDA-FELIPE-01  Teste feito com seis praticantes, em dias distintos, no
+%   Centro de Vivências da UNIFEI, moderados pelo primeiro autor, com TCLE
+%   assinado e um único aparelho (Galaxy S20 FE). Respostas no formulário
+%   "Dança AI - Avaliação do aplicativo". SUS 92,9 (DP 6,2; mediana 93,8; faixa
+%   85,0-100,0), os seis acima da meta de 70. Os 7 pontos estão escritos.
+%   Atenção: teste_usuarios/planilha_analise.xlsx continua com as linhas de
+%   exemplo; os números do texto saíram das respostas individuais do
+%   formulário, conferidos contra as distribuições do resumo, item por item.
+% RESOLVIDA-FELIPE-02  Conferido pelo histórico do Galaxy S20 FE: quinze
+%   sessões gravadas com o postura.tflite instalado, doze delas com aviso de
+%   ombros à frente, contra nenhuma ocorrência nas onze sessões anteriores à
+%   instalação do modelo. Os 4 pontos foram reescritos. Continua sem medida, por
+%   falta de rótulo nessas sessões, a taxa de avisos falsos em campo.
+% RESOLVIDA-FELIPE-03  O placar do aparelho soma 90 acertos e 50 erros. O
+%   moderador atribui os erros à execução do praticante, e não à leitura do
+%   classificador; como o aplicativo não grava vídeo, as duas causas não se
+%   separam. A afirmação de 100% de acerto saiu: o registro não a sustenta.
 % RESOLVIDA-FELIPE-04  Os dois números estão certos e falam de conjuntos
 %   diferentes. As 44 (43 válidas, 5.444 amostras, 7,4-20,4 s) são a coleta de
 %   04/11 com sete participantes; a aritmética fecha exatamente ao excluir do
@@ -55,33 +58,36 @@
 %   Ressalva acrescentada em sub:coleta; os 2 pontos estão fechados.
 % RESOLVIDA-FELIPE-05  O treino final (modelo_postura/treino6.log, snapshot
 %   dataset_postura_20261201_0129.csv, SHA-256 370f39dd88ba) leu 896 capturas em
-%   dez grupos. Preenchido no texto. FICA UMA DECISÃO: 896 excede as 815 da
-%   Tabela 2, porque 81 capturas posteriores a 04/11 já estavam na planilha.
-%   Manter a ressalva ou refazer o treino sobre o recorte de 815 - ver
-%   "DECISÃO-FELIPE-05" no corpo do texto.
-% PENDENTE-FELIPE-06  Agradecimentos: nomear os participantes das coletas ou
-%   manter a menção genérica. 1 ponto.
-% PENDENTE-FELIPE-07  Biografia do Felipe, no mesmo formato da do João (local e
-%   ano de nascimento; curso e previsão de conclusão; projetos; interesses de
-%   pesquisa; experiência com dança). 1 ponto.
-% Fora do texto, sem ponto no arquivo: publicar postura.tflite e
-%   movement_classifier.tflite no repositório privado FelipeMDR/DancaAI-modelos;
-%   sem eles o aplicativo não avalia ombros à frente nem reconhece passos, e a
-%   PENDENTE-FELIPE-02 não pode ser feita em outro computador.
+%   dez grupos. Preenchido no texto, com a ressalva de que 896 excede as 815
+%   da Tabela 2 porque o script lê a planilha inteira e 81 capturas posteriores
+%   a 04/11 já estavam nela. Decisão de 08/12: relatar o treino como ele foi
+%   executado, com a ressalva, sem refazê-lo sobre o recorte de 815.
+% RESOLVIDA-FELIPE-06  Decisão de 08/12: não nomear os participantes das
+%   coletas, para não expor quem participou. Os agradecimentos citam o Forró de
+%   Segunda e a sua comunidade de praticantes, de onde vieram os voluntários.
+% RESOLVIDA-FELIPE-07  Biografia redigida em 08/12 com o que o autor informou:
+%   São Paulo, 2003; ETEC; UNIFEI; dança e interesses de pesquisa.
+% RESOLVIDA, fora do texto: postura.tflite e movement_classifier.tflite
+%   publicados no repositório privado FelipeMDR/DancaAI-modelos (08/12), de onde
+%   são copiados para app/src/main/assets/ por quem compila.
 %
 % --- Responsáveis: os dois autores ---------------------------------------------
 % PENDENTE-AUTORES-01  Capturas de tela medei1.png, medei2.png e medei3.png
 %   (Treino, Nova sessão e Resultado), da versão atual do app. 3 pontos.
-% PENDENTE-AUTORES-02  Data da defesa em \dataDaDefesa. 1 ponto.
-% PENDENTE-AUTORES-03  Fotos das biografias (a1.png e a2.png são do template,
-%   1 x 1,25 in). 2 pontos.
+% RESOLVIDA-AUTORES-02  Data da defesa: 14/12/2026, como preenchida no Overleaf
+%   em 08/12. Lá estava escrita "14{\slash}012{\slash}2026", com um zero a mais
+%   no mês, que sairia como 14/012/2026 no PDF; aqui está 14{\slash}12.
+% PENDENTE-AUTORES-03  Foto do primeiro autor. 1 ponto. A do João já está no
+%   lugar (foto_joao.jpg, subida por ele em 07/12). A do Felipe existe desde
+%   08/12 e só precisa ser subida ao Overleaf como a1.png, recortada em
+%   proporção 4:5 (a original é quase quadrada e sobraria borda na caixa
+%   1 x 1,25 in).
 % =============================================================================
 
 \begin{document}
 \history{Graduação em Engenharia de Computação}
 \doi{Trabalho de Conclusão de Curso.}
-% >>> PENDENTE-AUTORES-02: data da defesa.
-\dataDaDefesa{xx{\slash}xx{\slash}2026}
+\dataDaDefesa{14{\slash}12{\slash}2026}
 \title{Dança AI: Sistema Embarcado de Visão Computacional para Análise
 Biomecânica e Cadência Rítmica em Dança de Salão}
 \author{\uppercase{Felipe Santana Medeiros},                                   %primeiro autor
@@ -508,8 +514,8 @@ Medição de latência em dois aparelhos & Medidor de desempenho por sessão;
 Calibração dos limiares com praticantes & Marcação de peso calibrada sobre
 gravações; limiar de ombros à frente calibrado em validação cruzada; tolerância
 rítmica ainda a calibrar \\
-% >>> PENDENTE-FELIPE-01 (1/7): situação dos testes com usuários.
-Testes com usuários e escala SUS & \pendente{FELIPE-01: situação na entrega} \\
+Testes com usuários e escala SUS & Realizados com seis praticantes; SUS médio
+de 92,9, acima da meta de 70 \\
 \hline
 \end{tabular}
 \end{table}
@@ -856,14 +862,12 @@ desvio por vez, e as classes ficaram equilibradas. As capturas de 04/11 já
 registram o ângulo da câmera, todas de frente, e as anteriores não têm esse
 campo.
 O conjunto de passos reuniu 44 gravações de sete participantes, coletadas
-em uma única data e descritas na Seção~
-ef{sub:passos}. Coletas posteriores a
+em uma única data e descritas na Seção~\ref{sub:passos}. Coletas posteriores a
 04/11 não entraram nas análises aqui relatadas, embora estejam no mesmo
 arquivo de gravações, que hoje soma 50: as 43 válidas de 04/11, seis de um
 oitavo participante e uma identificada pelo campo de participante criado
 depois dessa data. A janela de distâncias do guia de enquadramento
-(Seção~
-ef{sub:captura}) foi tirada do arquivo completo, e é a única medida
+(Seção~\ref{sub:captura}) foi tirada do arquivo completo, e é a única medida
 deste trabalho que usa as 50.
 
 \begin{table}[t]
@@ -1430,17 +1434,9 @@ participante, identificado pelo campo do rótulo ou, nas coletas anteriores a
 ele, por intervalos superiores a 5~min entre capturas, com cortes manuais onde
 duas pessoas foram gravadas em sequência. A contribuição de cada coordenada foi
 estimada por importância por permutação~\cite{breiman2001random}.
-% >>> DECISÃO-FELIPE-05: número preenchido a partir do log da execução final
-% (modelo_postura/treino6.log, snapshot dataset_postura_20261201_0129.csv,
-% SHA-256 370f39dd88ba): 896 capturas, dez grupos de validação cruzada. Isso
-% excede as 815 da Tabela~
-ef{tab:dataset_postura}, porque o script lê a
-% planilha inteira e 81 capturas posteriores a 04/11 já estavam nela. Decidir:
-% manter a ressalva abaixo ou refazer o treino sobre o recorte de 815.
 O treino final leu 896 capturas, distribuídas em dez grupos de validação
-cruzada: as da Tabela~
-ef{tab:dataset_postura} somadas a 81 posteriores a
-04/11, já que o 	extit{script} lê a planilha de capturas por inteiro.
+cruzada: as da Tabela~\ref{tab:dataset_postura} somadas a 81 posteriores a
+04/11, já que o \textit{script} lê a planilha de capturas por inteiro.
 
 A comparação por desvio definiu uma arquitetura híbrida, em que cada desvio é
 decidido pela ferramenta que se sai melhor nele. Ombro caído e inclinação
@@ -1711,9 +1707,32 @@ Galaxy A26 5G, e as quatro seguintes, de 12 a 16 de novembro, em um Samsung
 Galaxy S20 FE. O medidor não grava o modelo do aparelho; a atribuição vem do
 registro dos autores e coincide com a separação por data.
 
-% >>> PENDENTE-FELIPE-01 (2/7): protocolo do teste com usuários.
-\pendente{FELIPE-01: protocolo dos testes com usuários: participantes, tarefas, escala SUS
-e entrevista, se realizados}
+A experiência de uso foi avaliada com seis praticantes voluntários do Forró de
+Segunda, identificados apenas por um código opaco, em sessões individuais
+realizadas em dias distintos no Centro de Vivências da UNIFEI. Todos assinaram
+termo de consentimento livre e esclarecido antes de começar. As sessões foram
+conduzidas pelo primeiro autor, com o segundo presente em parte delas, sempre
+no Galaxy S20 FE, com a versão do aplicativo que já embarcava os dois
+classificadores.
+
+Cada sessão seguiu quatro tarefas. Na primeira, o participante abria o
+aplicativo, passava pela apresentação inicial, configurava uma sessão e
+posicionava o aparelho seguindo o guia de enquadramento, sem ajuda, a menos que
+pedisse. Na segunda, dançava a base em dois blocos, um com a tela visível e
+outro com a tela coberta por um cartão, mantidos a câmera livre e o metrônomo
+audível. Na terceira, exercitava cada módulo sob instrução: observar os
+indicadores de apoio e de tempo, inclinar o tronco e baixar um ombro de
+propósito, executar os seis passos no modo Livre e seguir os pedidos do modo
+Desafio. Na quarta, consultava a tela de resultado e localizava a sessão no
+histórico.
+
+Ao final, o participante respondia a um questionário de 49 itens: sete de
+perfil, os dez da escala SUS~\cite{stanford_ai_dance_coaching}, vinte e nove de
+avaliação dos módulos, em escalas de cinco pontos de concordância ou de
+frequência, e três campos abertos sobre o que mais ajudou, o que foi difícil e
+o que mudaria. O aplicativo grava cada sessão no histórico do aparelho, mas sem
+vínculo com o código do participante, o que impede atribuir uma medição a quem
+a produziu.
 
 \subsection{Reprodutibilidade}
 \label{sub:reprodutibilidade}
@@ -2086,15 +2105,16 @@ aplicativo dispõe apenas da janela corrente de uma execução ainda em andament
 \subsection{Teste do Módulo de Passos no Aparelho}
 \label{sub:res_aparelho}
 
-O classificador embarcado foi testado pelos autores nos mesmos dois aparelhos
-da medição de desempenho, o Galaxy A26 5G e o Galaxy S20 FE, no modo Desafio.
-% >>> PENDENTE-FELIPE-03 (opcional): informar quantos passos foram executados no teste.
-Todos os passos executados foram reconhecidos corretamente nos dois aparelhos,
-o que confirma que o modelo carrega e responde fora do ambiente de treino. O
-teste foi conduzido apenas pelos autores, sem participantes externos; por isso,
-a acurácia de 100\% indica o
-funcionamento do caminho embarcado, e não a generalização para praticantes
-novos, que depende dos testes com usuários.
+O classificador embarcado foi testado pelos autores no Galaxy S20 FE, aparelho
+em que os dois classificadores foram executados, no modo Desafio. O modelo
+carrega e responde fora do ambiente de treino: o histórico do aparelho soma 90
+passos contabilizados como acerto e 50 como erro. O moderador das sessões
+atribui esses erros à execução de quem dançava, e não à leitura do
+classificador, mas o aplicativo guarda apenas o veredito, sem o vídeo que
+permitiria separar as duas causas. O número, portanto, não é lido aqui como
+acurácia em campo: o teste em aparelho sustenta que o caminho embarcado
+funciona, e a generalização para praticantes novos vem da validação entre
+participantes (Seção~\ref{sub:res_passos}).
 
 \subsection{Postura}
 \label{sub:res_postura}
@@ -2188,14 +2208,17 @@ como ponto de partida, o modelo seria praticamente mudo, porque suas
 probabilidades não passam de cerca de 0,45. O resultado não é comparado a uma
 regra funcional, mas ao silêncio que o aplicativo mantinha sobre esse desvio
 desde a retirada da regra.
-% >>> PENDENTE-FELIPE-02 (1/4): substituir as duas frases abaixo pelo resultado do
-% teste no aparelho (celular, % de postura correta, avisos de ombros à frente).
-A conferência do classificador de postura em
-aparelho, com o modelo carregado e a câmera real, não foi realizada até a
-redação deste texto. A equivalência entre os atributos calculados no aplicativo
-e no treino é garantida pelo vetor-ouro (Seção~\ref{sub:embarque}), mas o
-comportamento em campo, incluindo a taxa de avisos falsos percebida pelo
-praticante, ainda não foi medido.
+O classificador foi conferido em aparelho. O histórico do aplicativo no Galaxy
+S20 FE guarda quinze sessões gravadas depois que o modelo passou a acompanhar a
+instalação, e doze delas acusam ombros à frente, contra nenhuma ocorrência nas
+onze sessões anteriores, feitas na mesma interface sem o modelo: a inferência
+carrega e responde sobre a câmera real. O comportamento em campo, porém, é mais
+ruidoso do que a validação cruzada sugeria. Nas nove sessões da última data, o
+aviso cobriu de 4,7\% a 77,9\% dos quadros com pose reconhecida, e a fração de
+quadros classificados como postura correta caiu de 65,4\%, nas sessões sem o
+modelo, para 27,7\%. Essas sessões não têm rótulo de referência, de modo que a
+diferença entre desvio real e aviso falso não pode ser atribuída: o que se mede
+aqui é a frequência com que o praticante é avisado, não a precisão do aviso.
 
 \begin{table}[t]
 \centering
@@ -2271,9 +2294,16 @@ o terceiro atrasado, padrão que pode vir tanto do dançarino quanto da medida;
 separar as duas causas exige uma sessão gravada a 30~Hz. Na base~1, o pé só se
 move no primeiro e no terceiro tempos; no segundo, o peso troca no lugar, e esse
 tempo fica sem veredito rítmico.
-% >>> PENDENTE-FELIPE-01 (3/7): ritmo medido nas sessões com praticantes.
-\pendente{FELIPE-01: resultados do julgamento por pisadas
-em sessões com praticantes, se realizadas}
+Nas sessões gravadas durante o teste com usuários, o julgamento por pisadas
+classificou 59 de 281 pousos no tempo, ou 21\%, com 99 adiantados e 123
+atrasados e desvio médio por sessão entre 83~ms e 181~ms. A proporção é menor
+que os 7 de 19 pousos da gravação analisada acima, e o desequilíbrio entre
+adiantados e atrasados se mantém. Como a tolerância de 15\% do intervalo entre
+batidas nunca foi calibrada com praticantes, esses números não separam o erro
+de quem dança do viés da medida; os participantes, de sua parte, perceberam o
+segundo: dois dos três comentários sobre dificuldades apontam o indicador
+acusando atraso onde a sensação era de estar no tempo
+(Seção~\ref{sub:res_usabilidade}).
 
 \subsection{Desempenho Computacional}
 \label{sub:res_desempenho}
@@ -2362,9 +2392,77 @@ Latência máxima (ms) & 138 & 66 & 242 \\
 \subsection{Usabilidade}
 \label{sub:res_usabilidade}
 
-% >>> PENDENTE-FELIPE-01 (4/7): resultados de usabilidade (SUS e entrevistas).
-\pendente{FELIPE-01: pontuação SUS e síntese das entrevistas, ou remover a subseção caso os
-testes com usuários não sejam realizados}
+Os seis participantes concluíram o roteiro de tarefas e responderam ao
+questionário na mesma sessão. Todos se declararam praticantes avançados, quatro
+com um a três anos de forró e dois com mais de três; nenhum havia usado antes
+um aplicativo de treino de dança ou exercício, e três dos seis não usam Android
+no dia a dia.
+
+A pontuação SUS ficou em 92,9 em média, com desvio-padrão de 6,2, mediana de
+93,8 e faixa de 85,0 a 100,0 (Tabela~\ref{tab:sus}): os seis participantes
+ficaram acima da meta de 70 fixada no plano de trabalho. Os dois itens
+negativos sobre complexidade e esforço receberam a resposta mínima de todos, e
+nenhum participante disse precisar de ajuda técnica para usar o aplicativo.
+
+\begin{table}[t]
+\centering
+\caption{Pontuação SUS por participante (n = 6)}
+\label{tab:sus}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\hline
+\textbf{Participante} & p01 & p02 & p03 & p04 & p05 & p06 \\
+\hline
+Pontuação SUS & 85,0 & 97,5 & 97,5 & 100,0 & 90,0 & 87,5 \\
+\hline
+\end{tabular}
+\end{table}
+
+A avaliação por módulo (Tabela~\ref{tab:modulos}) acompanha esse resultado, com
+três exceções, duas delas sobre pontos que a medição já havia apontado como
+frágeis. O item de menor concordância de todo o questionário foi o aviso de
+marcação incorreta de peso, com média de 3,33 e apenas dois dos seis
+participantes concordando que ele ajudou a perceber erros: é o módulo cuja
+calibração mediu especificidade, mas não sensibilidade
+(Seção~\ref{sub:res_peso}). Em seguida vem a leitura da tela a cerca de 2~m,
+com média de 3,83 e dois participantes discordando, o que pesa em um aplicativo
+cuja premissa é o aparelho apoiado longe de quem dança. O terceiro é o
+indicador de tempo, com 4,33 na correspondência com o que o praticante sentia
+estar fazendo.
+
+\begin{table}[t]
+\centering
+\caption{Avaliação por módulo (n = 6; concordância é a proporção de respostas 4
+ou 5 em escala de cinco pontos)}
+\label{tab:modulos}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\hline
+\textbf{Módulo} & \textbf{Itens} & \textbf{Média} & \textbf{Concordância} \\
+\hline
+Transferência de peso & 4 & 4,42 & 79\% \\
+Postura & 4 & 4,75 & 96\% \\
+Ritmo e metrônomo & 4 & 4,67 & 92\% \\
+Passos, modo Livre & 3 & 5,00 & 100\% \\
+Passos, modo Desafio & 3 & 4,89 & 100\% \\
+Interface & 4 & 4,58 & 88\% \\
+Modo de uso & 3 & 4,89 & 100\% \\
+Efeito do feedback & 2 & 4,58 & 83\% \\
+Intenção de uso & 2 & 5,00 & 100\% \\
+\hline
+\end{tabular}
+\end{table}
+
+Os blocos de identificação de passos e de intenção de uso tiveram concordância
+integral: os seis afirmaram que o modo Livre reconheceu os passos executados,
+que o Desafio indicou corretamente acerto e erro, que treinariam sozinhos entre
+as aulas e que recomendariam o aplicativo a outros praticantes. Nos campos
+abertos, dois participantes pediram retorno sonoro --- um deles para o próprio
+ajuste do metrônomo, que não toca enquanto o andamento é arrastado, de modo que
+o praticante escolhe um número sem ouvir o que ele significa --- e um sugeriu
+uma forma de usar o aplicativo a distância, sem espelhar a tela em um
+televisor. Dois comentários voltaram ao indicador de ritmo, e um registrou que
+o aviso de ombros à frente era imediato durante a dança.
 
 \subsection{Decisões de Projeto e Dificuldades}
 \label{sub:decisoes}
@@ -2638,13 +2736,21 @@ pisadas foi medido em uma única gravação, amostrada a 10~Hz. O limiar de 0,25
 do classificador de postura foi calibrado com as mesmas dobras que medem o
 desempenho híbrido, o que introduz viés de seleção, e, nesse ponto, três de cada
 cinco avisos de ombros à frente são falsos; além disso, esse classificador
-% >>> PENDENTE-FELIPE-02 (2/4): apagar a oração seguinte se o teste no aparelho for feito.
-ainda não foi conferido em aparelho. O
+já foi conferido em aparelho, mas sobre sessões sem rótulo de referência, o
+que mede a frequência do aviso, e não a sua precisão em campo. O
 teste de reprodução do Desafio roda sobre as gravações usadas no treino e,
 portanto, mede o comportamento do modo, e não a acurácia em campo.
-% >>> PENDENTE-FELIPE-01 (5/7): limitações do teste com usuários.
-\pendente{FELIPE-01: acrescentar
-limitações dos testes com usuários, se realizados}
+O teste com usuários traz as limitações de uma amostra de conveniência: seis
+participantes, todos autodeclarados avançados e recrutados no mesmo grupo de
+prática, avaliaram o aplicativo em sessão única conduzida por um dos autores,
+sem grupo de controle. Pontuações entre 85 e 100 são compatíveis com
+desejabilidade social nessas condições e descrevem a primeira impressão de
+praticantes experientes, não o uso prolongado nem o de iniciantes, que são o
+público a que o treino solo se destina. O efeito do feedback foi registrado por
+autorrelato --- a afirmação de ter percebido diferença entre o bloco com a tela
+visível e o bloco com a tela coberta ---, e não pela comparação entre as
+medições dos dois blocos, que exigiria vincular cada sessão gravada ao
+participante que a produziu.
 
 % =============================================================================
 \section{Conclusão}
@@ -2678,8 +2784,10 @@ ficou entre 34~ms e 80~ms em todas as sessões, embora houvesse picos acima de
 julgamento por fase sobre uma base de tempo única, que data cada pisada pelo
 instante de captura do quadro, descontado o atraso da medida, e cada batida pelo
 instante em que se torna audível, e pela escolha do pouso do pé, e não da troca
-de peso, como evento julgado; a validação empírica desse método com praticantes
-permanece pendente.
+de peso, como evento julgado; a validação empírica com praticantes ficou
+restrita ao teste com seis participantes, em que 21\% dos pousos foram julgados
+no tempo e dois deles relataram atraso acusado onde sentiam estar no tempo, o
+que não separa o erro de execução de uma tolerância mal calibrada.
 A Tabela~\ref{tab:objetivos} resume a situação dos objetivos específicos.
 
 \begin{table}[t]
@@ -2695,14 +2803,12 @@ A Tabela~\ref{tab:objetivos} resume a situação dos objetivos específicos.
 ajustados em teste, sem calibração com praticantes \\
 2. Arquitetura & Concluído & Fig.~\ref{fig:arquitetura} \\
 3. Transferência de peso & Concluído & máquina de estados calibrada \\
-% >>> PENDENTE-FELIPE-02 (3/4): tirar "conferência em aparelho pendente" se o teste for feito.
 4. Postura & Concluído & híbrido embarcado, limiar calibrado em 0,25;
-conferência em aparelho pendente \\
+conferido em aparelho \\
 5. Ritmo & Parcial & implementado; medição preliminar em uma gravação \\
 6. Passos, Livre e Desafio & Concluído & 0,93--0,94 por janela \\
-% >>> PENDENTE-FELIPE-01 (6/7): objetivo 7, experiência de uso.
-7. Avaliação & Parcial & latência e acurácia medidas;
-\pendente{FELIPE-01: experiência de uso} \\
+7. Avaliação & Concluído & latência e acurácia medidas; SUS 92,9 com seis
+praticantes \\
 \hline
 \end{tabular}
 \end{table}
@@ -2729,24 +2835,26 @@ permitiria janelas do tamanho de um ciclo conhecido; a comparação por DTW com
 execuções de instrutores para avaliar a qualidade do passo; a calibração da
 tolerância rítmica; e a ponderação do índice de sessão entre os módulos,
 calibrada com praticantes e aplicável às medições já registradas.
-% >>> PENDENTE-FELIPE-02 (4/4): tirar "a conferência do classificador de postura em
-% aparelho" da frase seguinte se o teste for feito.
-No curto
-prazo, restam a conferência do classificador de postura em aparelho e o registro
-do modelo do aparelho junto com as métricas de desempenho de cada sessão.
-% >>> PENDENTE-FELIPE-01 (7/7): revisar a conclusão depois do teste com usuários.
-\pendente{FELIPE-01: revisar após os testes com usuários}
+No curto prazo, restam a medição da taxa de avisos falsos de postura em campo,
+sobre sessões rotuladas, e o registro do modelo do aparelho junto com as
+métricas de desempenho de cada sessão.
+
+O teste com seis praticantes fechou o último objetivo do plano de trabalho, com
+pontuação SUS média de 92,9: o aplicativo se mostrou operável sem ajuda, e o
+treino solo, desejável para quem já dança. Os itens de menor concordância do
+questionário são os mesmos que a medição apontou como frágeis, o aviso de
+marcação incorreta de peso e o indicador de ritmo, o que indica por onde a
+próxima rodada de trabalho deve começar.
 
 \section*{Agradecimentos}
 
 F. S. Medeiros e J. L. M. Cilli agradecem ao orientador, José Alberto Ferreira
 Filho, e ao coorientador, Marcelo José Rovai, pelo acompanhamento ao longo do
-trabalho; ao Forró de Segunda, grupo de forró da UNIFEI, e à sua comunidade de
-praticantes; e aos participantes das coletas, que cederam seu tempo e seus
-movimentos para a construção dos conjuntos de dados.
-% >>> PENDENTE-FELIPE-06: participantes das coletas nos agradecimentos.
-\pendente{FELIPE-06: nomear
-os participantes das coletas ou manter a menção genérica}
+trabalho; e ao Forró de Segunda, grupo de forró da UNIFEI, e à sua comunidade
+de praticantes, de onde vieram os voluntários das coletas, que cederam seu
+tempo e seus movimentos para a construção dos conjuntos de dados. Os
+participantes não são nomeados, porque as gravações foram tratadas sob códigos
+opacos desde a captura.
 
 % =============================================================================
 % Referências na ordem da primeira citação (padrão IEEE).
@@ -2973,16 +3081,24 @@ Engineering}. Berlin, Germany: Springer, 2012, doi: 10.1007/978-3-642-29044-2.
 
 \end{thebibliography}
 
-% >>> PENDENTE-AUTORES-03: trocar a1.png e a2.png pelas fotos dos autores.
-% Biografias: as fotos a1.png e a2.png são as do template, usadas como
-% marcador. Substituir pelas fotos dos autores (1 in x 1,25 in).
+% >>> PENDENTE-AUTORES-03: trocar a1.png pela foto do Felipe.
+% Biografias: a foto do João (foto_joao.jpg) já está no lugar; a1.png é a do
+% template, usada como marcador. Substituir pela foto do Felipe, recortada na
+% proporção 4:5 (1 in x 1,25 in).
 \begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a1.png}}]{Felipe Santana Medeiros}
-% >>> PENDENTE-FELIPE-07: biografia do Felipe.
-\pendente{FELIPE-07: biografia do Felipe: cidade e ano de nascimento, previsão de
-conclusão, projetos ou estágios, interesses de pesquisa e experiência com dança}
+nasceu em São Paulo, SP, Brasil, em 2003. É técnico em
+informática pela ETEC e estudante de Engenharia de Computação na Universidade
+Federal de Itajubá (UNIFEI), Itajubá, MG, Brasil, com conclusão prevista para
+dezembro de 2026.
+
+Seus interesses de pesquisa incluem automação de processos, aprendizado de
+máquina, visão computacional e sistemas embarcados.
+
+Dança forró há dois anos e dá aulas há um, em academias e como voluntário no
+Forró de Segunda, grupo de forró da UNIFEI.
 \end{IEEEbiography}
 
-    \begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{a2.png}}]{João Luiz de Miranda Cilli}
+    \begin{IEEEbiography}[{\includegraphics[width=1in,height=1.25in,clip,keepaspectratio]{foto_joao.jpg}}]{João Luiz de Miranda Cilli}
 nasceu em Ribeirão Preto, SP, Brasil, em 2003. É estudante de Engenharia de Computação na
 Universidade Federal de Itajubá (UNIFEI), Itajubá, MG, Brasil, com conclusão
 prevista para dezembro de 2026.
