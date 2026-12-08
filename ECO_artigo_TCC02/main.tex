@@ -585,10 +585,11 @@ modelo BlazePose \textit{lite}~\cite{bazarevsky2020blazeposeondevicerealtimebody
 em modo de transmissão contínua, com aceleração por GPU e retorno automático à
 CPU quando o delegado não está disponível~\cite{lee2019ondevice}. Os limiares de
 confiança de detecção, de presença e de rastreamento foram fixados em 0,5. Cada
-resultado carrega o instante de captura do quadro, e não o de conclusão da
-inferência, na mesma base de tempo usada pelo metrônomo, o que permite comparar
-eventos de áudio e de vídeo sem conversão de relógios e retira a latência do
-estimador da medição rítmica.
+resultado carrega o instante em que o quadro entrou no analisador, e não o de
+conclusão da inferência, lido do relógio monotônico do sistema --- a mesma base
+de tempo usada pelo metrônomo ---, o que permite comparar eventos de áudio e de
+vídeo sem conversão de relógios e retira a latência do estimador da medição
+rítmica.
 
 Um guia de enquadramento avalia cada quadro por três critérios. O primeiro é o
 corpo completo, que exige visibilidade de pelo menos 0,6 no nariz, nos ombros,
@@ -621,16 +622,19 @@ direito. A razão
     \label{eq:razao_peso}
 \end{equation}
 vale 1 quando o quadril está sobre o tornozelo esquerdo e 0 quando está sobre o
-direito. A razão é suavizada por média móvel exponencial com fator dependente do
-intervalo real $\Delta t_k$ entre quadros,
+direito. A suavização incide sobre as coordenadas, e não sobre a razão: o centro do
+quadril e as abscissas dos tornozelos passam por média móvel exponencial com
+fator dependente do intervalo real $\Delta t_k$ entre quadros,
 \begin{equation}
-    \tilde{r}_k = \tilde{r}_{k-1} + \alpha_k\,(r_k - \tilde{r}_{k-1}), \qquad
+    \tilde{u}_k = \tilde{u}_{k-1} + \alpha_k\,(u_k - \tilde{u}_{k-1}), \qquad
     \alpha_k = 1 - e^{-\Delta t_k/\tau},
     \label{eq:ema}
 \end{equation}
-com $\tau = 77$~ms, valor que reproduz $\alpha = 0{,}35$ a 30 quadros por segundo.
-A formulação pela constante de tempo torna a suavização independente da taxa de
-quadros do aparelho.
+em que $u$ é cada uma dessas coordenadas, com $\tau = 77$~ms, valor que reproduz
+$\alpha = 0{,}35$ a 30 quadros por segundo. A razão suavizada $\tilde{r}$ é a
+(\ref{eq:razao_peso}) aplicada às coordenadas já filtradas. A formulação pela
+constante de tempo torna a suavização independente da taxa de quadros do
+aparelho.
 
 O apoio é decidido por uma máquina de estados, e não quadro a quadro. A razão
 suavizada acima de 0,55 indica apoio esquerdo, abaixo de 0,45 indica apoio
@@ -1042,7 +1046,7 @@ desconhecidos.
 \subsection{Interface do Usuário}
 \label{sub:interface}
 
-A interface foi construída em Jetpack Compose e organizada em oito telas,
+A interface foi construída em Jetpack Compose e organizada em nove telas,
 ligadas conforme a Fig.~\ref{fig:navegacao}. No primeiro uso, uma apresentação
 em três passos mostra a proposta do aplicativo, explica o posicionamento da
 câmera e registra o nome e o nível do praticante. Em seguida, três abas fixas
@@ -1068,6 +1072,7 @@ reaproveita os componentes do resultado.
 \node[tela] (ns)   at (-25,-31) {Nova sessão};
 \node[tela] (tr)   at (-25,-43) {Treino};
 \node[tela] (res)  at (-25,-55) {Resultado};
+\node[tela] (enq)  at (8,-43)   {Ajuste de\\enquadramento};
 \draw[dashed, rounded corners=2pt, gray] (-38,-9.5) rectangle (38,-20.5);
 \node[font=\tiny, gray, anchor=south east] at (38,-9.5) {abas fixas};
 \draw[dashed, rounded corners=2pt, gray] (-37,-25.5) rectangle (-13,-60.5);
@@ -1079,9 +1084,12 @@ reaproveita os componentes do resultado.
 \draw[seta] (tr) -- (res);
 \draw[seta] (res.west) -- ++(-4,0) |- (ini.west);
 \draw[seta] (hist) -- (det);
+\draw[seta] (ns.east) -- ++(3,0) |- (enq.west);
 \end{tikzpicture}
 \caption{Telas do aplicativo e navegação entre elas. Do resultado, o praticante
-volta ao início ou começa uma nova sessão, sem retornar ao treino encerrado.}
+volta ao início ou começa uma nova sessão, sem retornar ao treino encerrado. A
+tela de ajuste de enquadramento é aberta da configuração da sessão e não faz
+parte do fluxo compartilhado.}
 \label{fig:navegacao}
 \end{figure}
 
@@ -1684,16 +1692,16 @@ Um medidor registra, em cada sessão, a taxa de quadros e a latência da estimat
 de pose. A taxa é calculada em janelas de 1~s, como o número de quadros na janela
 dividido pela sua duração real, e as janelas interrompidas por pausa, retomada ou
 troca de câmera são descartadas. A latência de cada quadro é a diferença entre o
-instante em que o resultado da estimativa de pose é entregue e o instante de
-captura do quadro; ela não inclui o desenho na tela e é, portanto, um piso da
-latência percebida. Ao fim da sessão, com o modo coleta ligado, média, mediana,
+instante em que o resultado da estimativa de pose é entregue e aquele em que o
+quadro entrou no analisador; ela não inclui o caminho do sensor até o analisador
+nem o desenho na tela e é, portanto, um piso da latência percebida. Ao fim da sessão, com o modo coleta ligado, média, mediana,
 mínimo e máximo das duas grandezas são enviados à mesma planilha da coleta, em
 colunas próprias, e não
 ao banco local, que guarda apenas as medições dos quatro módulos. Formalmente, para a janela $j$ de duração real
 $\Delta_j$ com $n_j$ quadros, e para o quadro $k$,
 \begin{equation}
     \mathrm{FPS}_j = \frac{n_j}{\Delta_j}, \qquad
-    \ell_k = t_k^{\,\mathrm{entrega}} - t_k^{\,\mathrm{captura}}.
+    \ell_k = t_k^{\,\mathrm{entrega}} - t_k^{\,\mathrm{entrada}}.
     \label{eq:desempenho}
 \end{equation}
 
@@ -2504,7 +2512,8 @@ cada batida era emitido quando o clique era escrito no \textit{buffer}, cerca de
 usuais e suficiente para inverter o julgamento entre adiantado e atrasado; o
 aviso passou a ser agendado para o instante audível estimado. Do lado do vídeo,
 as trocas eram datadas pelo término da inferência, o que somava a latência do
-estimador a cada medição; passaram a ser datadas pelo instante de captura.
+estimador a cada medição; passaram a ser datadas pelo instante do quadro, lido
+quando ele entra no analisador.
 
 Corrigidas as bases de tempo, restava a escolha do próprio evento julgado. Até
 novembro, o ritmo era medido pela troca de perna de apoio do módulo de peso.
@@ -2712,8 +2721,13 @@ ou incorreta recebe o mesmo rótulo de uma correta. A auditoria das gravações 
 abertura e giro em linha por descritores de rotação mitiga, mas não elimina,
 esse risco. Na postura, a coleta induziu um desvio por vez, de modo que a medida
 de desempenho não cobre desvios simultâneos, e a inclinação lateral do tronco não
-tem dados rotulados. A latência registrada é um piso, que não inclui o desenho
-na tela.
+tem dados rotulados. A latência registrada é um piso: vai da entrada do quadro no
+analisador até a entrega do resultado, e não inclui nem o caminho do sensor até
+o analisador nem o desenho na tela. Esse mesmo caminho é um viés residual da
+medição rítmica, que data cada pisada pelo quadro em que a detecta: o atraso
+entre o sensor e o analisador, não medido neste trabalho, desloca todas as
+pisadas no sentido do atraso, e parte da assimetria entre pousos adiantados e
+atrasados da Seção~\ref{sub:res_ritmo} pode vir dele.
 
 \textit{Validade interna.} A separação de participantes nas coletas antigas
 dependeu de intervalos entre capturas e de um corte manual, procedimento que já
@@ -2795,8 +2809,8 @@ distância como entrada, o que levou à avaliação híbrida embarcada.
 ficou entre 34~ms e 80~ms em todas as sessões, embora houvesse picos acima de
 200~ms e duas sessões abaixo de 20 quadros por segundo. \textbf{QP4:} pelo
 julgamento por fase sobre uma base de tempo única, que data cada pisada pelo
-instante de captura do quadro, descontado o atraso da medida, e cada batida pelo
-instante em que se torna audível, e pela escolha do pouso do pé, e não da troca
+instante do quadro em que ela é detectada, descontado o atraso da medida, e cada
+batida pelo instante em que se torna audível, e pela escolha do pouso do pé, e não da troca
 de peso, como evento julgado; a validação empírica com praticantes ficou
 restrita ao teste com seis participantes, em que 21\% dos pousos foram julgados
 no tempo e dois deles relataram atraso acusado onde sentiam estar no tempo, o
