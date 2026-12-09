@@ -3139,6 +3139,11 @@ Engineering}. Berlin, Germany: Springer, 2012, doi: 10.1007/978-3-642-29044-2.
 
 \end{thebibliography}
 
+% Na última página não há texto que encha a coluna. O \raggedbottom
+% dispensa a composição de completar a altura e vale só desta linha em
+% diante, isto é, só para esta página.
+\raggedbottom
+
 % Biografias: as duas fotos estão no projeto do Overleaf --- foto_joao.jpg e
 % a1.png, esta recortada em 4:5 para a caixa de 1 in x 1,25 in. Os arquivos de
 % imagem não são versionados neste repositório.
@@ -3168,6 +3173,12 @@ Dança forró há quatro anos e dá aulas há três. Integrou o Forró de Segund
 grupo de forró da UNIFEI, e atualmente integra o grupo Pé Descalço. Venceu dois
 campeonatos de improviso de forró.
 \end{IEEEbiography}
+
+% A classe antecede cada biografia com "\vskip ... plus 1fil", que estica
+% sem limite: a sobra da coluna se repartia entre as duas e abria cerca de
+% 130 pt em cada uma. Este espaço final, de peso muito maior, recolhe a
+% sobra toda para o pé da coluna e deixa as biografias juntas.
+\vskip 0pt plus 100fil
 
 \EOD
 
